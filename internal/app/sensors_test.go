@@ -24,13 +24,13 @@ func TestSensorIsolationAndLiveButton(t *testing.T) {
 	a.SetReceiver(receiver.Status{State: "connected"})
 	a.Receive([]byte(sampleWeather))
 	s := a.sensorSnapshot(true)["Nexus-TH-22-2"]
-	if s.C != -1.5 || s.RH == nil || *s.RH != 54 || !s.BatteryOK || s.Stale || s.Levels == nil || *s.Levels.RSSI != -27.5 {
+	if s.C == nil || *s.C != -1.5 || s.RH == nil || *s.RH != 54 || s.BatteryOK == nil || !*s.BatteryOK || s.Stale || s.Levels == nil || *s.Levels.RSSI != -27.5 {
 		t.Fatalf("unexpected sensor: %+v", s)
 	}
 	for _, bad := range []string{
 		strings.Replace(sampleWeather, "54", "101", 1),
 		strings.Replace(sampleWeather, "-1.5", "null", 1),
-		strings.Replace(sampleWeather, "Nexus-TH", "Other", 1),
+		strings.Replace(sampleWeather, "Nexus-TH", "", 1),
 		strings.Replace(sampleWeather, "22", "256", 1),
 	} {
 		if _, ok := decodeSensor([]byte(bad)); ok {
@@ -81,7 +81,7 @@ func TestBoundedPassivePulseEstimates(t *testing.T) {
 	}
 	a.ReceivePulse(0, p)
 	s := a.sensorSnapshot(true)[key]
-	if s.Source != "estimate" || s.C != -1.5 || *s.RH != 54 || len(a.sensorSnapshot(false)) > 0 {
+	if s.Source != "estimate" || s.C == nil || *s.C != -1.5 || *s.RH != 54 || len(a.sensorSnapshot(false)) > 0 {
 		t.Fatal("estimate missing or forwarded to Home Assistant")
 	}
 	a.Receive([]byte(sampleWeather))

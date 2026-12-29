@@ -42,12 +42,16 @@ jobs:
           git archive fae127bd0b2074fd6ceff3f68f1cafe35e1f1be7 | tar -x -C "$stable"
           make -C "$stable" build
           python3 scripts/test-version-roundtrip.py "$stable/bin/rf433-button-manager" bin/rf433-button-manager
+          previous=$(mktemp -d)
+          git archive 854cf3748b8c98481ce7e528e2e1a059aa126df2 | tar -x -C "$previous"
+          make -C "$previous" build
+          python3 scripts/test-version-roundtrip.py "$previous/bin/rf433-button-manager" bin/rf433-button-manager
       - name: Check browser layouts and actions with disposable demo data
         run: |
           set -euo pipefail
           ui=$(mktemp -d)
           npm install --prefix "$ui" --save-exact playwright@1.56.1
-          "$ui/node_modules/.bin/playwright" install --with-deps chromium
+          "$ui/node_modules/.bin/playwright" install --with-deps --only-shell chromium
           git archive HEAD | tar -x -C "$ui"
           CODEX_PRIMARY_RUNTIME_NODE_MODULES="$ui/node_modules" RFB_UI_BINARY="$PWD/bin/rf433-button-manager" node "$ui/internal/webui/ui.test.cjs"
       - name: Prepare and verify development archive
@@ -63,7 +67,7 @@ jobs:
           unzip -q dist/*.zip -d "$scratch"
           pkg="$scratch/rf433-button-manager"
           (cd "$pkg" && sha256sum --quiet -c SHA256SUMS)
-          test "$("$pkg/bin/rf433-button-manager" --version)" = "0.5.0-dev.1"
+          test "$("$pkg/bin/rf433-button-manager" --version)" = "0.5.0-dev.2"
           git clone -q --branch main "$pkg/rf433-button-manager.git.bundle" "$scratch/rebuild"
           test "$(git -C "$scratch/rebuild" rev-parse HEAD)" = "$GITHUB_SHA"
           make -C "$scratch/rebuild" build

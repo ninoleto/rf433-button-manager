@@ -10,9 +10,11 @@ import (
 	"time"
 )
 
-const Version = "0.5.0-dev.1"
+const Version = "0.5.0-dev.2"
 
 type App struct {
+	weather                             weatherSettings
+	discovery                           map[string]discoveredDevice
 	sensorToken                         string
 	sensors                             map[string]*sensorSeries
 	reception                           ReceptionDiagnostics
@@ -575,10 +577,14 @@ func (a *App) Receive(raw []byte) {
 	if a.receiver.State == "connected" {
 		a.lastDecodedAt = a.now().UTC().Format(time.RFC3339Nano)
 	}
-	if envelope.Model == "Nexus-T" || envelope.Model == "Nexus-TH" {
-		if v, ok := decodeSensor(raw); ok {
+	if validModel(envelope.Model) {
+		v, weather := decodeSensor(raw)
+		a.discoverLocked(raw, envelope.Model, v, weather)
+		if weather {
 			a.observeSensorLocked(v)
-			// Native weather reports are observations, never button commands.
+		}
+		if weather || envelope.Model == "Emax-EM3551H" || envelope.Model == "Nexus-T" || envelope.Model == "Nexus-TH" {
+			a.eventLocked("rf", "Environmental transmission", "", append(json.RawMessage{}, raw...), receiver.ParseSignalLevels(raw))
 			a.recordDecisionLocked(report, "environmental_report", "", false)
 			return
 		}

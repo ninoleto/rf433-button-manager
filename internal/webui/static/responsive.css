@@ -304,3 +304,21 @@ label.appearance-switch{display:flex;align-items:center;gap:20px;min-height:64px
 .sensor-trend{border-top:1px solid var(--border);margin-top:16px;padding-top:14px}
 .sensor-trend strong{color:var(--text)}
 .sensor-trend canvas{display:block;width:100%;height:66px;margin:10px 0}
+
+/* Readings, discovery and the selective Home Assistant feed. */
+.sensor-tools,.weather-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0}
+.sensor-tools [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.sensor-tools button,.weather-share button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#sensor-inventory,.weather-share{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+#sensor-list .sensor-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,143px),1fr));gap:18px 12px}
+#sensor-list .sensor-values strong{font-size:clamp(20px,2.1vw,28px);line-height:1.15;overflow-wrap:anywhere}
+.weather-share label{display:block;color:var(--muted);font-size:14px;line-height:1.4;margin:16px 0 6px}
+.weather-share select,.weather-share input,.weather-share textarea{min-width:0;width:100%;max-width:100%}
+.weather-share h2{font-size:18px}
+.weather-share .hint{margin-bottom:14px}
+#weather-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:18px 0}
+#weather-fields label{margin:0;display:flex;align-items:center;gap:8px;min-height:36px;color:var(--text);cursor:pointer}
+#weather-fields input{width:18px;height:18px;min-height:18px;accent-color:var(--accent)}
+.weather-row{justify-content:space-between;border-top:1px solid var(--border);padding-top:12px}
+.weather-row button:first-child{text-align:left;color:var(--accent)}
+#weather-token{font-family:monospace;font-size:13px;overflow-wrap:anywhere}

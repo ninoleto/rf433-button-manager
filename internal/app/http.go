@@ -62,6 +62,30 @@ func (a *App) ManagedHandler(valid func(string) bool, static fs.FS, management h
 			writeJSON(w, 200, v)
 		})
 	}
+	handle("GET /api/discovery", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		return a.inventory(), nil
+	})
+	handle("GET /api/weather", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		return a.weatherFeed(), nil
+	})
+	handle("PUT /api/weather/stations/{alias}", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var station weatherStation
+		if err := readJSON(w, r, &station); err != nil {
+			return nil, err
+		}
+		return nil, a.setStation(r.PathValue("alias"), station, false)
+	})
+	handle("DELETE /api/weather/stations/{alias}", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		return nil, a.setStation(r.PathValue("alias"), weatherStation{}, true)
+	})
+	handle("POST /api/weather/token", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		key, err := a.changeWeatherToken(false)
+		return map[string]string{"token": key}, err
+	})
+	handle("DELETE /api/weather/token", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		_, err := a.changeWeatherToken(true)
+		return nil, err
+	})
 	handle("GET /api/receivers", func(w http.ResponseWriter, r *http.Request) (any, error) {
 		devices, err := a.discoverReceivers()
 		return struct {
@@ -200,7 +224,7 @@ func (a *App) ManagedHandler(valid func(string) bool, static fs.FS, management h
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || valid == nil || (!valid(provided) && !a.sensorReader(r, provided)) {
+			if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || valid == nil || (!valid(provided) && !a.sensorReader(r, provided) && !a.weatherReader(r, provided)) {
 				writeJSON(w, 401, map[string]string{"error": "Management token required"})
 				return
 			}

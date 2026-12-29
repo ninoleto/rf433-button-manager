@@ -100,8 +100,10 @@ func nexusEstimate(word uint64) (sensorReading, bool) {
 	if crc == 0 {
 		return sensorReading{}, false
 	}
-	v := sensorReading{ID: id, Channel: channel, BatteryOK: flags&8 != 0, Model: "Nexus-T", Source: "estimate"}
-	v.C = float64(t) / 10
+	ok := flags&8 != 0
+	v := sensorReading{ID: uint32(id), Channel: channel, BatteryOK: &ok, Model: "Nexus-T", Source: "estimate"}
+	temp := float64(t) / 10
+	v.C = &temp
 	if rh != 0 {
 		v.Model, v.RH = "Nexus-TH", &rh
 	}

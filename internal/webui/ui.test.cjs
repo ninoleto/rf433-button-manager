@@ -68,6 +68,47 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await page.unroute('**/api/sensors?history=1',route);
     assert.equal(await page.locator('.sensor-card').count(),0);
   });
+  await check('discover Emax, select readings, download YAML and clear the token on navigation', async () => {
+    const key='Emax-EM3551H-1234-4', now=new Date().toISOString();
+    const weather={source:'rtl_433', at:now, count:5, temperature_C:9.8, humidity:80, wind_avg_km_h:0, wind_max_km_h:3.6, wind_dir_deg:86, rain_mm:15.8};
+    const devices=[{model:'Emax-EM3551H',id:'1234',channel:'4',reports:5,first:now,last:now,sensor:key}];
+    const stations={};
+    const feed = r=>r.fulfill({json:{[key]:weather}});
+    const inventory = r=>r.fulfill({json:{devices,stations,available:true,has_token:false}});
+    const save = r=>{stations.outdoor=r.request().postDataJSON();return r.fulfill({json:{ok:true}});};
+    const tokenRoute = r=>r.fulfill({json:{token:'synthetic-weather-test'}});
+    const routes=[['**/api/sensors?history=1',feed],['**/api/discovery',inventory],['**/api/weather/stations/outdoor',save],['**/api/weather/token',tokenRoute]];
+    for (const [url,handler] of routes) await page.route(url,handler);
+    await page.locator('#view-sensors').click();
+    await visible(page.locator('.sensor-card').first());
+    assert.match(await page.locator('#sensor-list').innerText(),/86° E/);
+    await page.locator('#sensor-discover').click();
+    await visible(page.locator('#sensor-inventory article'));
+    assert.match(await page.locator('#sensor-inventory').innerText(),/Channel 4/);
+    await page.locator('#sensor-sharing').click();
+    await visible(page.locator('#weather-fields input').first());
+    for(const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:820});
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#main-content,#weather-share,.weather-share .sensor-card')].every(e=>e.scrollWidth<=e.clientWidth+2)));
+    }
+    await page.setViewportSize({width:1440,height:1100});
+    await page.locator('#weather-fields input[value="temperature_C"]').check();
+    await page.locator('#weather-save').click();
+    await visible(page.locator('#weather-saved .weather-row'));
+    assert.deepEqual(stations.outdoor,{key,fields:['temperature_C']});
+    await page.locator('#weather-create').click();
+    await visible(page.locator('#weather-token'));
+    const pending=page.waitForEvent('download');
+    await page.locator('#weather-download').click();
+    const download=await pending;
+    const yaml=fs.readFileSync(await download.path(),'utf8');
+    assert.match(yaml,/rf433_weather_outdoor_temperature_c/);
+    assert.match(yaml,/!secret rf433_weather_auth/);
+    assert.doesNotMatch(yaml,/synthetic-weather-test|humidity|Emax/);
+    await page.locator('#view-remotes').click();
+    assert.equal(await page.locator('#weather-token').inputValue(),'');
+    for (const [url,handler] of routes) await page.unroute(url,handler);
+  });
   await check('create six-button remote and edit action', async () => {
     await page.locator('#remote-create-empty').click();
     await page.locator('#remote-button-count-plus').click();
