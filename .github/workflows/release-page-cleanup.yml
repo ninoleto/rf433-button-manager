@@ -1,0 +1,84 @@
+name: Clarify Linux and HACS downloads and retire superseded release pages
+on:
+  push:
+    branches: [develop]
+    paths: [.github/workflows/release-page-cleanup.yml]
+permissions: {}
+jobs:
+  cleanup:
+    if: github.repository == 'ninoleto/rf433-button-manager' && github.event.before == '612a2d0dd39baf21476f744c409e2732294ad610' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify published files, edit v0.5.0 and retire only the two HACS-only release records
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, time
+          repo = 'repos/ninoleto/rf433-button-manager'
+          def api(path, method="GET", data=None):
+              args = ["gh","api","--method",method,repo+"/"+path]
+              if data is not None:
+                  args.extend(["--input","-"])
+              raw = subprocess.check_output(args, input=json.dumps(data).encode() if data is not None else None)
+              return json.loads(raw) if raw else None
+
+          def require(condition, reason):
+              if not condition:
+                  raise SystemExit(reason)
+
+          tags = {"v0.4.0":"fae127bd0b2074fd6ceff3f68f1cafe35e1f1be7","v0.4.1":"12e4532939fd622b67ee9a5912935e1aa54cfa29","v0.5.0":"a11f2c029e8690b5909c57ce5f7da64c62832972","v0.4.2":"e57cb24ec1caff6b56a4c7dc4aa14599dbcbc870"}
+          before = [[503119644,"v0.5.0","RF433 Button Manager 0.5.0 · Linux and Home Assistant","2026-12-29T22:34:05Z",[[967900856,"sha256:4167338d23cf444a434a8d0b55ec86cebb54cdb623c7ba9fcd6f034d177ea26f"],[967900855,"sha256:c220229ea60b04486351344e12c8fa40e7e24582808cff0e453b3ed6fb555f11"]]],[503092332,"v0.4.2","Home Assistant integration 0.4.2 (HACS only)","2026-12-29T22:06:47Z",[]],[502918842,"v0.4.1","Home Assistant integration 0.4.1 (HACS only)","2026-12-29T19:33:55Z",[]],[430910051,"v0.4.0","RF433 Button Manager 0.4.0","2026-11-06T22:11:20Z",[[699752553,"sha256:e5f2f5b8d274deeccd1be22693d0fa861f0e2503d00bdf6d20041b4c7ae29382"],[699752581,"sha256:02a4642401f45f2d861a0e5a908dd46813d816345ef71524e5abc370e2d50c59"]]]]
+          title = "RF433 Button Manager v0.5.0 — Linux + HACS"
+          body = "**Linux application — v0.5.0**  \n**Home Assistant integration (HACS) — v0.5.0**\n\nBoth components are included in this release. Download the Linux ZIP and checksum under **Assets** below. Install or update the Home Assistant integration directly through **HACS / Marketplace**. HACS reads the integration from this tag, so there’s no separate HACS ZIP.\n\n[First installation](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/docs/GETTING-STARTED.md) · [Update and rollback](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/docs/UPGRADING.md) · [HACS setup](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/docs/HOME_ASSISTANT.md) · [Changelog](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/CHANGELOG.md)\n\n### Which download do I need?\n\n- **Linux receiver** · Download `rf433-button-manager-0.5.0-linux-amd64.zip` and `rf433-button-manager-0.5.0-linux-amd64.zip.sha256` below. Skip the automatic source archives. Use a 64-bit Intel or AMD Linux PC with systemd, udev, a compatible RTL-SDR receiver and a separate installation of `rtl_433`. The first-login token is in `/var/lib/rf433-button-manager/management.token` on that PC. Keep it private.\n- **Home Assistant sensors** · With Home Assistant 2026.12 or later, open **Marketplace (formerly HACS) → Browse → Add from link** and paste `https://github.com/ninoleto/rf433-button-manager`. Download **v0.5.0**, restart Home Assistant and add the integration under **Settings → Devices & services**. Use **Sensors → Home Assistant** in RF433 for the separate read-only sensor token. No YAML required.\n- **Existing users** · Update Linux and HACS separately. Keep your buttons, webhook URLs, sensor token and export names. Buttons work without HACS.\n\n### What changed?\n\nDiscover nearby signals, view up to 24 hours of in-memory readings and choose what to share. Supported fields include temperature probes, humidity, wind, rain, pressure, depth, air quality, electricity and explicit contact, motion and leak states. The binary battery label is now **Battery status**.\n\nThe maintainer observed Emax and Nexus readings during development on Zorin OS with an RTL-SDR. Other sensor types have software test coverage. Actual device support varies. Occasional missed button presses have been observed. Polling can miss brief changes. Do not rely on these signals for safety or security.\n\n### Verification\n\nLinux ZIP SHA-256 · `4167338d23cf444a434a8d0b55ec86cebb54cdb623c7ba9fcd6f034d177ea26f`\n\n[Source commit](https://github.com/ninoleto/rf433-button-manager/commit/a11f2c029e8690b5909c57ce5f7da64c62832972) · [Linux tests and rebuild](https://github.com/ninoleto/rf433-button-manager/actions/runs/52627705156) · [Home Assistant runtime tests](https://github.com/ninoleto/rf433-button-manager/actions/runs/52627705196)\n"
+          def assets(r):
+              return sorted([[a["id"],a["digest"]] for a in r["assets"]])
+          def verify_tag_targets():
+              for tag, sha in tags.items():
+                  require(api("commits/"+tag)["sha"] == sha, tag+" changed")
+                  print(tag,sha)
+          def original(row):
+              rid,tag,name,updated,files = row
+              r = api(f"releases/{rid}")
+              require([r["id"],r["tag_name"],r["name"],r["updated_at"],assets(r)] == [rid,tag,name,updated,sorted(files)],tag+" changed since review")
+              return r
+          def verified():
+              r = api("releases/503119644")
+              return (r["tag_name"] == "v0.5.0" and r["name"] == title and r["body"].replace("\r\n","\n").strip() == body.strip()
+                      and not r["draft"] and not r["prerelease"] and assets(r) == sorted(before[0][4])
+                      and api("releases/latest")["id"] == 503119644)
+
+          require(api("commits/"+os.environ["GITHUB_SHA"])["parents"][0]["sha"]=="612a2d0dd39baf21476f744c409e2732294ad610","Unexpected parent")
+          verify_tag_targets()
+          for row in before:
+              original(row)
+          require(api("releases/latest")["id"] == 503119644, "Latest changed")
+          require(api("contents/custom_components/rf433_button_manager/manifest.json?ref=v0.5.0")["type"]=="file","Missing HACS manifest")
+          api("releases/503119644","PATCH",{"name":title,"body":body})
+          for _ in range(10):
+              if verified():
+                  break
+              time.sleep(3)
+          else:
+              raise SystemExit("Cannot verify current release, keeping both older releases")
+          print("Confirmed updated Latest, unchanged current assets and HACS manifest")
+          for row in (before[2],before[1]):
+              r = original(row)
+              require((r["id"],r["tag_name"]) in {(502918842,"v0.4.1"), (503092332,"v0.4.2")} and not r["assets"], "Unexpected release or assets")
+              api("releases/"+str(r["id"]),"DELETE")
+              print("Removed release page only",r["tag_name"])
+          verify_tag_targets()
+          original(before[3])
+          require(verified(),"Check Latest")
+          for _ in range(10):
+              active=[x["tag_name"] for x in api("releases?per_page=20") if not x["draft"]]
+              if active == ["v0.5.0","v0.4.0"]:
+                  break
+              time.sleep(3)
+          require(active == ["v0.5.0","v0.4.0"],str(active))
+          print("Verified public pages",active)
+          PY
