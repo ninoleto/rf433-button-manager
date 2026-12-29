@@ -84,7 +84,7 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await page.locator('#view-sensors').click();
     await visible(page.locator('#sensor-list .sensor-card').first());
     assert.match(await page.locator('#sensor-list').innerText(),/86° E/);
-    assert.match(await page.locator('#sensor-list').innerText(),/205 °C/);
+    assert.match(await page.locator('#sensor-list').innerText(),/205[.]0 °C/);
     assert.match(await page.locator('#sensor-list').innerText(),/0 W/);
     assert.match(await page.locator('#sensor-list').innerText(),/Dry/);
     await page.locator('#sensor-discover').click();

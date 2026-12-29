@@ -1454,7 +1454,7 @@
       status.textContent = state.actions_paused ? 'Sensor updates pause during learning and inspection.' :
         state.receiver.state !== 'connected' ? 'Waiting for the receiver to connect.' :
         entries.length ? 'Up to 24 hours of history in memory. Restarting clears readings.' :
-        'Listening for weather and environmental sensors. Check Discovery for other decoded devices.';
+        'Listening for supported sensors. Check Discovery for other decoded devices.';
     } catch (error) {
       if (generation === sensorGeneration && token) {
         status.textContent = 'Readings unavailable. ' + error.message;

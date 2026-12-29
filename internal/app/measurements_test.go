@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
@@ -92,5 +93,43 @@ func TestExtendedSensorFeedIsSelective(t *testing.T) {
 	a.Receive(signalA)
 	if a.reception.Buttons[button.ID].Presses != 1 {
 		t.Fatal("button recognition changed")
+	}
+}
+
+func TestSensorUpgradeKeepsPreviousSelectionAndToken(t *testing.T) {
+	dir := t.TempDir()
+	a, _ := testApp(t)
+	if err := a.OpenWeather(dir); err != nil {
+		t.Fatal(err)
+	}
+	a.SetReceiver(receiver.Status{State: "connected"})
+	a.Receive([]byte(weatherFixture))
+	if err := a.setStation("outdoor", weatherStation{Key: weatherFixtureKey, Fields: []string{"temperature_C"}}, false); err != nil {
+		t.Fatal(err)
+	}
+	token, err := a.changeWeatherToken(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := testApp(t)
+	if err := b.OpenWeather(dir); err != nil {
+		t.Fatal(err)
+	}
+	b.SetReceiver(receiver.Status{State: "connected"})
+	b.Receive([]byte(weatherFixture))
+	b.Receive([]byte(`{"model":"Test","id":9,"depth_cm":20}`))
+	if err := b.setStation("tank", weatherStation{Key: "Test-9-0", Fields: []string{"depth_cm"}}, false); err != nil {
+		t.Fatal(err)
+	}
+	feed := b.weatherFeed()
+	if len(feed) != 2 || feed["tank"].(map[string]any)["depth_cm"] != 20.0 || feed["outdoor"].(map[string]any)["temperature_C"] != 9.8 {
+		t.Fatal("adding a sensor changed the previous export")
+	}
+	c, _ := testApp(t)
+	if err := c.OpenWeather(dir); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.weather.Stations) != 2 || !c.weatherReader(httptest.NewRequest("GET", "/api/weather", nil), token) {
+		t.Fatal("lost saved sensor settings or credential")
 	}
 }

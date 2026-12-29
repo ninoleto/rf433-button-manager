@@ -91,7 +91,7 @@ func run() error {
 	defer manager.Close()
 	if !*demo {
 		if err := manager.OpenWeather(*dir); err != nil {
-			log.Printf("Weather sharing disabled: %v", err)
+			log.Printf("Sensor sharing disabled: %v", err)
 		}
 		if err := manager.LoadSensorToken(*dir, credential.Valid); err != nil {
 			log.Printf("Sensor export disabled: %v", err)
