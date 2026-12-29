@@ -1,0 +1,151 @@
+name: Restore the original v0.5.0 release description
+on:
+  push:
+    branches: [develop]
+    paths: [.github/workflows/release-guide-050.yml]
+permissions: {}
+jobs:
+  guide:
+    if: github.repository == 'ninoleto/rf433-button-manager' && github.event.before == 'c9295c49d2b188969c7f9589effa6250d80ed626' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - name: Change only the existing release description and verify it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > guide.md <<'END_OF_GUIDE'
+          ## What's new in v0.5.0?
+
+          RF433 Button Manager was originally designed to receive signals from wireless 433 MHz buttons and remotes and use them to trigger Home Assistant automations.
+
+          **Version 0.5.0 expands the application's capabilities beyond buttons and remotes by introducing automatic sensor discovery and native Home Assistant integration for sensors.**
+
+          RF433 Button Manager can now receive, decode and display measurements from compatible devices that transmit sensor data over 433 MHz, using the same USB receiver already used for wireless buttons.
+
+          Depending on the devices within reception range, the application can receive data from:
+
+          - Weather stations
+          - Wireless thermometers and humidity sensors
+          - Wind and rain sensors
+          - Soil moisture sensors
+          - Tire pressure sensors (TPMS)
+          - Electricity and energy monitors
+          - Air quality sensors
+          - Water leak, motion and door contact sensors
+          - Other compatible devices supported by `rtl_433`
+
+          ### No pairing. No learning. No additional receiver.
+
+          Unlike wireless buttons, sensors do not require a learning procedure.
+
+          Many wireless sensors periodically broadcast their measurements over radio. RF433 Button Manager listens for these transmissions, identifies compatible sensor data and automatically displays the available readings in the **Sensors** tab.
+
+          Simply connect your receiver, start the application and wait for compatible transmissions to arrive.
+
+          You may even discover nearby sensors you didn't know existed.
+
+          ### Native Home Assistant integration
+
+          Version 0.5.0 introduces native Home Assistant integration through **HACS / Marketplace**.
+
+          From the RF433 Button Manager dashboard, you can:
+
+          - Discover available sensors automatically.
+          - Choose which sensors to share with Home Assistant.
+          - Select individual measurements to share.
+          - Give each sensor a recognizable name.
+          - Display live readings on your Home Assistant dashboards.
+          - Use sensor readings in your automations.
+
+          No MQTT broker, YAML configuration or additional USB receiver is required.
+
+          Sensor discovery is automatic. Sharing with Home Assistant is entirely optional and under your control.
+
+          ### What about my existing buttons?
+
+          Your existing buttons, remotes and webhook automations continue working exactly as before. No relearning or reconfiguration is required.
+
+          **Native Home Assistant integration currently supports sensors only.** Native support for wireless buttons and remotes is planned for a future release.
+
+          ### Compatibility
+
+          RF433 Button Manager currently listens on **433.92 MHz** and uses the open-source `rtl_433` decoder. Device compatibility depends on the transmission format, available decoders and supported measurements.
+
+          Not every 433 MHz device can be decoded, and not every detected transmission represents a supported sensor.
+
+          ## Choose your setup
+
+          ### [1. Install RF433 Button Manager on Linux](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/GETTING-STARTED.md)
+
+          New users start here. Plug an **RTL-SDR USB radio receiver** with an antenna into a 64-bit Intel or AMD Linux computer. Install **`rtl_433`** first. This separate program reads the radio signals. The Linux app then starts it for you. The guide walks you through both installations and your first login.
+
+          ### [2. Show a sensor in Home Assistant](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/HOME_ASSISTANT.md)
+
+          Already have the Linux app? Choose a sensor, give it a name like `garden` and select what to share. Install **RF433 Button Manager v0.5.0** in Home Assistant’s Marketplace (HACS). The guide shows you where to click and how to find **RF Garden**. If you only want local readings, open **Sensors → Readings** in RF433 and stop there.
+
+          ### [3. Make a wireless button turn on a light](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/GETTING-STARTED.md#learn-a-button-and-connect-home-assistant)
+
+          Skip step 2 for buttons. Learn a button with three separate presses, connect it to a Home Assistant webhook and test the light.
+
+          ### [Update an existing installation](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/UPGRADING.md)
+
+          Update the Linux app and, if you use it, the Home Assistant integration separately. Keep your saved buttons, webhook addresses and sensor token.
+
+          ## Want an AI assistant to walk you through it?
+
+          Copy this message into Gemini, ChatGPT or another assistant. If it can’t open the link, [open the installation guide for AI assistants](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/AI-INSTALL.md) and paste its text into the chat.
+
+          ```text
+          Help me install RF433 Button Manager v0.5.0 on Linux, one step at a time.
+          Read https://github.com/ninoleto/rf433-button-manager/blob/main/docs/AI-INSTALL.md
+          First check which computer has the USB receiver, whether I already have
+          the app, and what is missing, especially rtl_433. Explain each step and
+          what I should see. Never ask me to paste a password, token or webhook URL.
+          ```
+
+          [What changed](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/CHANGELOG.md) · [Supported sensor readings](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/SENSORS.md) · [Button compatibility](https://github.com/ninoleto/rf433-button-manager/blob/fa63f05491ba32460c6a817d834d57b6c0a26bc0/docs/COMPATIBILITY.md)
+
+          <details>
+          <summary>Linux downloads, checksums and test results</summary>
+
+          [Linux v0.5.0 ZIP](https://github.com/ninoleto/rf433-button-manager/releases/download/v0.5.0/rf433-button-manager-0.5.0-linux-amd64.zip) · [Checksum file](https://github.com/ninoleto/rf433-button-manager/releases/download/v0.5.0/rf433-button-manager-0.5.0-linux-amd64.zip.sha256)
+
+          The Linux ZIP needs a separate installation of `rtl_433`. Home Assistant gets the sensor integration directly from the v0.5.0 release through Marketplace. It has no separate ZIP.
+
+          The maintainer observed Emax and Nexus readings in Home Assistant. The Linux dashboard also displayed a tire pressure report. These observations do not establish device identity or accuracy. Buttons can miss presses, and short sensor changes can occur between updates. Avoid relying on these signals for safety or security.
+
+          Linux ZIP SHA-256 · `4167338d23cf444a434a8d0b55ec86cebb54cdb623c7ba9fcd6f034d177ea26f`
+
+          [Source commit](https://github.com/ninoleto/rf433-button-manager/commit/a11f2c029e8690b5909c57ce5f7da64c62832972) · [Linux tests and rebuild](https://github.com/ninoleto/rf433-button-manager/actions/runs/52627705156) · [Home Assistant runtime tests](https://github.com/ninoleto/rf433-button-manager/actions/runs/52627705196)
+
+          </details>
+          END_OF_GUIDE
+          python3 - <<'PY'
+          import json,subprocess,time
+          from pathlib import Path
+          endpoint = "repos/ninoleto/rf433-button-manager/releases/503119644"
+          def get():
+              return json.loads(subprocess.check_output(["gh","api",endpoint]))
+          def fixed(data):
+              return [data["id"],data["name"],data["tag_name"],data["target_commitish"],sorted([a["id"],a["digest"]] for a in data["assets"])]
+          original = get()
+          if original["updated_at"] != "2026-12-29T23:20:12Z" or original["prerelease"] or original["draft"] or fixed(original) != [503119644,"RF433 Button Manager v0.5.0 — Linux + HACS","v0.5.0","a11f2c029e8690b5909c57ce5f7da64c62832972",[[967900855,"sha256:c220229ea60b04486351344e12c8fa40e7e24582808cff0e453b3ed6fb555f11"],[967900856,"sha256:4167338d23cf444a434a8d0b55ec86cebb54cdb623c7ba9fcd6f034d177ea26f"]]]:
+              raise SystemExit("The release changed since review")
+          guide = Path("guide.md").read_text().strip()
+          marker = "## Choose your setup"
+          if guide.split(marker,1)[1] != original["body"].strip().split(marker,1)[1]:
+              raise SystemExit("Setup instructions must not change")
+          subprocess.run(["gh","api",endpoint,"--method","PATCH","--input","-","--silent"],input=json.dumps({"body":guide}),text=True,check=True)
+          for _ in range(10):
+              result=get()
+              if fixed(result)==fixed(original) and result["body"].replace("\r\n","\n").strip()==guide:
+                  print("Verified guide and original release assets at",result["html_url"])
+                  break
+              time.sleep(3)
+          else:
+              raise SystemExit("Check current release text")
+          PY
