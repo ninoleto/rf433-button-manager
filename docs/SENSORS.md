@@ -1,100 +1,104 @@
-# Passive sensors · 0.5.0-dev.1
+# Sensors and Home Assistant · 0.5.0-dev.2
 
-This is a development build. Keep the 0.4.0 package and a private configuration
-export. Follow [Upgrading](UPGRADING.md) for a trial and return to 0.4.0.
-No button should require learning again. If a button, profile, URL or enabled
-state differs, stop and check the update report before editing anything.
+This is a development build. Keep your previous ZIP, its checksum and a private
+button configuration export. See [trial and rollback](UPGRADING.md#trial-from-050-dev1).
+The button database still uses schema 2. Sensor discovery requires no new
+receiver process and no changes to learned codes or decoder settings.
 
-## Watch a reading
+## Check what is arriving
 
-Open **Sensors**. Leave the receiver in normal operation. You can close the
-browser. Learning and inspection pause new sensor observations. Neither a
-second USB reader nor a new decoder selection is required. Existing settings
-still control which native decoders run. If protocol filters exclude Nexus,
-you may see only pulse estimates. Do not clear existing decoder settings.
+Open **Sensors → Readings** during normal reception. Close the browser if you
+like. The service keeps receiving while the page is closed. Learning and
+inspection temporarily pause sensor observation. Do not start a second
+rtl_433 process on the same USB device.
 
-- **rtl_433** means the running decoder produced a Nexus-T or Nexus-TH
-  reading. A model, transmitter ID and channel identify a series. IDs can
-  collide or change after a battery replacement. Source and placement are
-  unknown. Readings are unverified and unsuitable for safety decisions.
-- **Pulse estimate** means at least four consistent 36-bit words in one
-  bounded normal-mode OOK burst with matching timings and plausible fields.
-  Similar devices may share that pattern. Short bursts, unrelated protocols
-  and ambiguous CRC-valid Rubicson packets are excluded from this fallback.
-  Estimated readings stay in the dashboard. No button or webhook is created.
-- Signal strength in dBFS appears when supplied. Reports within one second
-  are grouped. Native readings take precedence over estimates for ten minutes.
-  Switching between native and estimated series resets the trend.
-- The service keeps up to 32 series in memory. Graphs show the latest value
-  per ten-minute UTC interval for up to 24 hours (144 points). A ten-minute
-  silence or a disconnected receiver marks readings stale. The display drops
-  entries after 24 hours. Restarting clears the sensor cache. Existing button
-  storage, backup schema 2 and controller settings are unchanged.
+- **Readings** shows up to 32 environmental series. Native readings come from
+  rtl_433. Each key combines model, numeric ID and channel (0 if absent).
+  IDs can collide or change after a battery replacement. You cannot infer
+  ownership, location or outdoor placement from reception alone.
+- **Discovery** shows up to 128 recent groups by decoded model, ID and channel.
+  It includes supported remote protocols and devices without recognized
+  measurements. A group without an ID may combine multiple transmitters.
+  The mean interval uses all reports, including repeated frames. Undecoded
+  noise is not counted as a device. Your configured decoder selection still
+  determines what appears. Discovery never learns or enables a button.
+- **Pulse estimate** indicates an unconfirmed Nexus-like burst. The estimate
+  requires at least four consistent 36-bit words, with timing and plausibility
+  checks. Estimates are always excluded from both read-only feeds.
+- History shows the latest value in each ten-minute UTC interval for up to
+  24 hours. Charts need two intervals. Restarting clears charts and discovery.
+  The service marks data stale after ten minutes of silence or a receiver
+  disconnect. It needs a fresh report after reconnecting.
 
-## Optional Home Assistant polling
+## Weather measurements
 
-The dashboard needs no extra credential. For Home Assistant, set up a
-**separate read-only token**. Never reuse the management token. On the managed
-Linux server, before a planned service restart, the following creates a private
-file only if it does not exist. Keep the value private. Use a protected local
-connection, preferably loopback or trusted HTTPS.
+Emax EM3551H reports on channel 4 include temperature, humidity, average wind,
+gust, wind direction, rain counter and battery condition when present. The
+calm wind value 0 is valid. Wind direction in calm conditions can reflect the
+last position of the vane. The cumulative rain counter may reset. It does
+not measure rain since midnight. Keep the same physical station for continuous
+rain totals, since a switch can produce a jump or reset.
 
-```sh
-sudo -u rfbutton python3 - <<'PY'
-import os, secrets
-os.umask(0o077)
-with open('/var/lib/rf433-button-manager/sensors.token', 'x') as out:
-    out.write(secrets.token_hex(32) + '\n')
-PY
-```
+Other supported reports include Nexus-T and Nexus-TH. For additional models,
+the app recognizes common rtl_433 fields for temperature, humidity, wind,
+rain, pressure, light, UV and soil moisture. It uses Celsius and km/h, converting
+Fahrenheit and m/s when needed. The dew point is an estimate calculated from
+temperature and relative humidity. Missing values stay missing. No battery
+state is inferred without a battery flag. Valid IDs must be unsigned integers
+within 32 bits for Readings. Unsupported reports can still appear in Discovery
+or Activity. Treat measurements as unverified, especially for safety decisions.
 
-The service reads the file on startup. A missing or invalid file leaves
-read-only access disabled. Rotate or remove the file and restart the service
-to replace or revoke this access. Only the exact GET /api/sensors route
-accepts this token. It contains current native readings for all detected
-supported sensors, including a stale flag. Never share the token or commit it.
+## Select readings for a hallway display
 
-Set `rf433_sensor_auth` in Home Assistant's private secrets.yaml to the
-string `Bearer YOUR_SENSOR_TOKEN` using the contents of sensors.token.
-Use the address reachable from the Home Assistant process. The example uses
-loopback and assumes a shared network namespace. A bridged container has its
-own loopback. Replace the illustrative key Nexus-TH-22-2 everywhere with a
-native key shown in Sensors. Merge this into any existing rest list.
+1. On the RF433 dashboard open **Sensors → Home Assistant**. Choose a decoded
+   station. Reopen this view to refresh the list after new reports arrive.
+2. Keep the export name `outdoor` or enter another lowercase name. Check
+   the fields to share and choose **Save selection**. Each name represents
+   one station. To change the source later, save another station under the
+   same name and confirm. Use the same fields to retain the same entity IDs.
+   Save a different name to add another station. **Remove** stops that export.
+3. Choose **Create read-only token**. Copy the displayed line once to Home
+   Assistant's private `secrets.yaml`, then choose **Hide and clear**.
+   Never post the token or use the dashboard management credential here.
+   The weather token only reads `GET /api/weather`. Replacing or revoking
+   it immediately invalidates the old token for subsequent requests.
+4. Choose **Download Home Assistant YAML**. Merge `rf433-weather.yaml` into
+   `configuration.yaml`. If you already have a `rest:` section, append
+   the new resource to its list instead of creating a second section.
+   Regenerate after changing fields or adding/removing names. Remove obsolete
+   YAML entries. See the [REST integration](https://www.home-assistant.io/integrations/rest/).
+5. Check the resource URL from Home Assistant's network. The file uses the
+   browser origin. A bridged container has its own loopback. A certificate
+   trusted by your browser may also need to be trusted by Home Assistant.
+   Use trusted HTTPS or a protected loopback connection. Do not disable
+   certificate verification or expose the dashboard publicly.
+6. Validate the Home Assistant configuration and reload the REST integration
+   or restart Home Assistant. Look for **RF outdoor Temperature** and other
+   selected entities. Check actual entity IDs before adding them to a panel.
+   Polling is every 30 seconds. When the source is stale, selected values
+   are omitted and the templates mark them unavailable.
 
-```yaml
-rest:
-  - resource: http://127.0.0.1:8787/api/sensors
-    scan_interval: 60
-    timeout: 5
-    headers:
-      Authorization: !secret rf433_sensor_auth
-    sensor:
-      - name: RF temperature
-        unique_id: rf433_nexus_th_22_2_temperature
-        device_class: temperature
-        state_class: measurement
-        unit_of_measurement: "°C"
-        availability: "{{ not value_json.get('Nexus-TH-22-2', {}).get('stale', true) }}"
-        value_template: "{{ value_json.get('Nexus-TH-22-2', {}).get('temperature_C') }}"
-      - name: RF humidity
-        unique_id: rf433_nexus_th_22_2_humidity
-        device_class: humidity
-        state_class: measurement
-        unit_of_measurement: "%"
-        availability: "{{ not value_json.get('Nexus-TH-22-2', {}).get('stale', true) }}"
-        value_template: "{{ value_json.get('Nexus-TH-22-2', {}).get('humidity') }}"
-```
+No MQTT broker is required for this REST option. It does not configure
+Home Assistant, publish via MQTT or modify a panel automatically. All sharing
+is opt-in. The server stores selections and a token digest in the private
+`weather-settings.json` beside the application database. The stopped updater
+snapshot includes it. The button JSON export does not. A damaged or insecure
+weather settings file disables sharing without preventing normal button use.
 
-Use only temperature for Nexus-T. Verify the YAML before reloading. The
-sensor endpoint never calls Home Assistant or sends a webhook. Automatic
-MQTT discovery, long-term on-disk history and device location are outside
-this build.
+## Existing dev.1 installations
+
+The optional earlier `sensors.token` continues to read the Nexus-only
+`GET /api/sensors` feed independently. Removing a new weather selection does
+not revoke that older access. To retire it, remove the old private token file
+and restart the service at a convenient time. The new token never grants
+access to the legacy feed, raw events, history or management.
 
 ## Verification
 
-Run the development checks in DEVELOPMENT.md. Use
-`python3 scripts/test-version-roundtrip.py OLD_BINARY NEW_BINARY` with
-trusted builds to exercise a temporary demo database across both versions.
-This test deliberately never opens the installed data directory or the radio.
-Protocol references: [rtl_433 Nexus](https://github.com/merbanan/rtl_433/blob/23.11/src/devices/nexus.c)
-and [Rubicson](https://github.com/merbanan/rtl_433/blob/23.11/src/devices/rubicson.c).
+Run the software checks in [Development](DEVELOPMENT.md). The round-trip
+script uses a disposable database in demo mode with no live radio. Physical
+checks still include existing button operation, Emax reception, sensor
+freshness and a real Home Assistant connection.
+
+Decoder references include [Emax](https://github.com/merbanan/rtl_433/blob/master/src/devices/emax.c)
+and [Nexus](https://github.com/merbanan/rtl_433/blob/master/src/devices/nexus.c).

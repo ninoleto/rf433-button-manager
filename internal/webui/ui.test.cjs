@@ -55,18 +55,18 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     const route = r => r.fulfill({json:{'Nexus-TH-17-1':fixture,'Nexus-TH-18-2':{...fixture,source:'estimate',stale:true}}});
     await page.route('**/api/sensors?history=1',route);
     await page.locator('#view-sensors').click();
-    await visible(page.locator('.sensor-card').first());
-    assert.equal(await page.locator('.sensor-card').count(),2);
-    assert.equal(await page.locator('.sensor-card canvas').count(),4);
+    await visible(page.locator('#sensor-list .sensor-card').first());
+    assert.equal(await page.locator('#sensor-list .sensor-card').count(),2);
+    assert.equal(await page.locator('#sensor-list .sensor-card canvas').count(),4);
     assert.match(await page.locator('#sensor-list').innerText(),/Pulse estimate/);
     for(const width of [1440,390,320]) {
       await page.setViewportSize({width,height:820});
-      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#main-content,.sensor-card,.app-navigation')].every(e=>e.scrollWidth<=e.clientWidth+2)));
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#main-content,#sensor-list .sensor-card,.app-navigation')].every(e=>e.scrollWidth<=e.clientWidth+2)));
     }
     await page.setViewportSize({width:1440,height:1100});
     await page.locator('#view-remotes').click();
     await page.unroute('**/api/sensors?history=1',route);
-    assert.equal(await page.locator('.sensor-card').count(),0);
+    assert.equal(await page.locator('#sensor-list .sensor-card').count(),0);
   });
   await check('discover Emax, select readings, download YAML and clear the token on navigation', async () => {
     const key='Emax-EM3551H-1234-4', now=new Date().toISOString();
@@ -80,7 +80,7 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     const routes=[['**/api/sensors?history=1',feed],['**/api/discovery',inventory],['**/api/weather/stations/outdoor',save],['**/api/weather/token',tokenRoute]];
     for (const [url,handler] of routes) await page.route(url,handler);
     await page.locator('#view-sensors').click();
-    await visible(page.locator('.sensor-card').first());
+    await visible(page.locator('#sensor-list .sensor-card').first());
     assert.match(await page.locator('#sensor-list').innerText(),/86° E/);
     await page.locator('#sensor-discover').click();
     await visible(page.locator('#sensor-inventory article'));

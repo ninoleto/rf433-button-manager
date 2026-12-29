@@ -29,3 +29,6 @@ network.json
 tls.json
 *.key
 *.pem
+
+weather-settings.json
+.weather-*

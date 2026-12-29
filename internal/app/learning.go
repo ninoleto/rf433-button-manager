@@ -78,6 +78,9 @@ func (a *App) ReceiverPlanApplied(generation uint64) {
 	if generation != a.receiverGeneration || a.closed {
 		return
 	}
+	for _, station := range a.sensors {
+		station.Stale = true
+	}
 	a.receiverApplied = generation
 	a.pulseStream = receiver.PulseStream{}
 	a.resetReceptionLocked()

@@ -486,3 +486,24 @@ levels (including rssi_dbfs if available). GET /api/sensors?history=1 is
 management-only and adds estimates and a history array of timestamped
 measurements. The separately provisioned read-only credential authorizes only
 the queryless GET. See [Sensors](SENSORS.md) for limits and HA setup.
+
+## 0.5.0-dev.2 discovery and sharing
+
+- Management GET /api/sensors?history=1 includes supported environmental
+  readings and provisional pulse estimates. Numeric fields are optional.
+  Queryless GET /api/sensors retains the dev.1 Nexus-only contract.
+- Management GET /api/discovery returns devices, stations, has_token and
+  available. A device without an ID represents a protocol group.
+- Management PUT /api/weather/stations/{alias} saves a source and list of
+  fields. Use a lowercase letter followed by up to 30 lowercase ASCII letters,
+  digits or underscores. For example, send
+  `{"key":"Emax-EM3551H-1234-4","fields":["temperature_C","wind_avg_km_h"]}`
+  to /api/weather/stations/outdoor. DELETE the same path to remove a selection.
+- Management POST /api/weather/token issues a new random read-only key once
+  and invalidates the previous one. DELETE /api/weather/token revokes it.
+- GET /api/weather accepts the manager or the dedicated weather bearer key.
+  The latter cannot access query strings, other routes or other methods.
+  The result contains named exports with only selected available measurements,
+  time and stale status. Example
+  `{"outdoor":{"stale":true}}`. Fresh readings include an RFC3339 at field.
+  With no exports the result is an empty object. See [Sensors](SENSORS.md).

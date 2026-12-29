@@ -166,7 +166,7 @@ func (a *App) weatherFeed() map[string]any {
 		entry := map[string]any{"stale": true}
 		out[alias] = entry
 		v := a.sensors[s.Key]
-		if v == nil || v.Source != "rtl_433" || a.receiver.State != "connected" ||
+		if v == nil || v.Stale || v.Source != "rtl_433" || a.receiver.State != "connected" ||
 			now.Before(v.At) || now.Sub(v.At) >= 10*time.Minute {
 			continue
 		}

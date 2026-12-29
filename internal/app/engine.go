@@ -120,6 +120,9 @@ func (a *App) setReceiverLocked(s receiver.Status) {
 		a.lastDecodedAt = ""
 		if a.receiver.State == "connected" || a.receiver.Serial != s.Serial || a.receiver.USBPort != s.USBPort {
 			a.resetReceptionLocked()
+			for _, station := range a.sensors {
+				station.Stale = true
+			}
 		}
 	}
 	if a.receiver.State != s.State || a.receiver.Message != s.Message || a.receiver.Serial != s.Serial || a.receiver.USBPort != s.USBPort {

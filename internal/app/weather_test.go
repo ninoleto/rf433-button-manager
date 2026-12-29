@@ -59,6 +59,7 @@ func TestDynamicMeasurements(t *testing.T) {
 		`{"model":"X","temperature_C":2}`,
 		`{"model":"X","id":3,"temperature_C":2,"button":1}`,
 		`{"model":"X","id":2,"moisture":128}`,
+		`{"model":"X","id":3,"temperature_C":2,"button1":"ON"}`,
 		`{"model":"X","id":3,"wind_dir_deg":361}`,
 		strings.Replace(weatherFixture, "1234", "4096", 1),
 		strings.Replace(weatherFixture, "49.6", "null", 1),
@@ -113,6 +114,15 @@ func TestSelectiveWeatherFeed(t *testing.T) {
 	feed := call("GET", "/api/weather", key, "", 200)
 	if !strings.Contains(feed, `"temperature_C":9.8`) || !strings.Contains(feed, `"wind_avg_km_h":0`) || strings.Contains(feed, "humidity") || strings.Contains(feed, "Emax") {
 		t.Fatal(feed)
+	}
+	a.SetReceiver(receiver.Status{State: "disconnected"})
+	a.SetReceiver(receiver.Status{State: "connected"})
+	if !a.sensorSnapshot(true)[weatherFixtureKey].Stale || strings.Contains(call("GET", "/api/weather", key, "", 200), "temperature_C") {
+		t.Fatal("reconnection revived an old value")
+	}
+	a.Receive([]byte(weatherFixture))
+	if a.sensorSnapshot(true)[weatherFixtureKey].Stale {
+		t.Fatal("new data was not marked fresh")
 	}
 	c.advance(10 * time.Minute)
 	if strings.TrimSpace(call("GET", "/api/weather", key, "", 200)) != `{"outdoor":{"stale":true}}` {

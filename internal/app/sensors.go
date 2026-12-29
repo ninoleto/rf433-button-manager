@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/ninoleto/rf433-button-manager/internal/receiver"
@@ -66,6 +67,12 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 	}
 	for _, k := range []string{"command", "cmd", "button", "code", "codes", "action", "state", "data"} {
 		if fields[k] != nil {
+			return sensorReading{}, false
+		}
+	}
+	// Some supported remotes use button1, button2 etc. in mixed reports.
+	for key := range fields {
+		if strings.HasPrefix(key, "button") {
 			return sensorReading{}, false
 		}
 	}
@@ -136,6 +143,9 @@ func (a *App) observeSensorLocked(v sensorReading) {
 	now := a.now().UTC()
 	key := v.key()
 	s := a.sensors[key]
+	if s != nil && now.Sub(s.At) >= 24*time.Hour {
+		*s = sensorSeries{First: now}
+	}
 	if s == nil {
 		if len(a.sensors) >= sensorLimit {
 			var oldest string
@@ -163,6 +173,7 @@ func (a *App) observeSensorLocked(v sensorReading) {
 		s.Count++
 	}
 	s.sensorReading = v
+	s.Stale = false
 	n := len(s.History)
 	switch {
 	case n > 0 && now.Before(s.History[n-1].At):
@@ -188,7 +199,7 @@ func (a *App) sensorSnapshot(history bool) map[string]sensorSeries {
 			continue
 		}
 		s := *saved
-		s.Stale = now.Before(s.At) || now.Sub(s.At) >= 10*time.Minute || a.receiver.State != "connected"
+		s.Stale = s.Stale || now.Before(s.At) || now.Sub(s.At) >= 10*time.Minute || a.receiver.State != "connected"
 		s.History = nil
 		if history {
 			for _, point := range saved.History {
@@ -198,6 +209,10 @@ func (a *App) sensorSnapshot(history bool) map[string]sensorSeries {
 			}
 		} else if s.Source != "rtl_433" || s.Model != "Nexus-T" && s.Model != "Nexus-TH" {
 			continue
+		}
+		if !history {
+			// Keep the original read-only Nexus API limited to its original fields.
+			s.sensorPoint = sensorPoint{At: s.At, C: s.C, RH: s.RH}
 		}
 		result[key] = s
 	}

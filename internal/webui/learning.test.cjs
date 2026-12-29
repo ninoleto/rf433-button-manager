@@ -45,6 +45,7 @@ async function harness() {
       if(url==='/api/manage/network/cancel') {network.pending=null;return {ok:true,json:async()=>({ok:true})};}
       if(url==='/api/manage/network/confirm') {network.config=network.pending.config;network.pending=null;return {ok:true,json:async()=>({ok:true})};}
       if(url==='/api/receivers') return scanError ? {ok:false,status:500,json:async()=>({error:'Scan unavailable'})} : {ok:true,json:async()=>({devices:structuredClone(devices)})};
+      if(url==='/api/discovery') return {ok:true,json:async()=>structuredClone(state.inventoryFixture || {devices:[],stations:{},available:true})};
       if(url==='/api/sensors?history=1') return {ok:true,json:async()=>structuredClone(state.sensorFixture || {})};
       if(url==='/api/state') return {ok:true,json:async()=>structuredClone(state)};
       if(url==='/api/settings' && options.method==='PUT') state={...state,settings:JSON.parse(options.body)};
@@ -517,4 +518,25 @@ test('sensor navigation is read-only and preserves button drafts',async()=>{
   await h.el('view-remotes').click();
   assert.equal(h.el('sensor-list').children.length,0);
   assert.equal(h.el('button-name').value,'Unsaved draft');
+});
+
+test('weather view recognizes calm wind and missing data, with sharing off by default',async()=>{
+  const h=await harness();
+  const at=new Date().toISOString();
+  h.set({sensorFixture:{
+    'Synthetic-7-2':{source:'rtl_433',wind_avg_km_h:0,wind_dir_deg:90,rain_mm:14.2,at,count:2},
+    'Nexus-TH-22-2':{source:'estimate',temperature_C:5,humidity:82,at,count:1}
+  }});
+  await h.el('view-sensors').click(); await h.flush();
+  const card=JSON.stringify(h.el('sensor-list').children[0]);
+  assert.match(card,/0 km\/h/);
+  assert.match(card,/90° E/);
+  assert.match(card,/Rain counter/);
+  assert.doesNotMatch(card,/Low battery|Temperature|undefined|NaN/);
+  await h.el('sensor-sharing').click(); await h.flush();
+  assert.equal(h.el('weather-station').children.length,1);
+  assert.equal(h.el('weather-fields').children.length,3);
+  assert.equal(h.el('weather-save').disabled,true);
+  assert.equal(h.el('weather-download').disabled,true);
+  assert.ok(h.calls.every(c=>c.method==='GET'));
 });

@@ -143,3 +143,34 @@ buttons and makes a second snapshot. Do not run a fresh install. If the trial
 cannot start, use the stopped-state recovery procedure above instead. A logical
 import deliberately disables actions. Verify enabled flags and test an existing
 button after either route. These instructions assume the managed systemd setup.
+
+## Trial from 0.5.0-dev.1
+
+Keep the previous verified package folder and a private configuration export.
+Save the GitHub Actions download as `rf433-sensors-dev2.zip` so it cannot
+replace a prior download. In the download directory, run the following
+as the normal Linux user. Leave the service running.
+
+```bash
+trial=$(mktemp -d "$HOME/rf433-dev2.XXXXXX") &&
+unzip -q rf433-sensors-dev2.zip -d "$trial" &&
+cd "$trial" &&
+sha256sum -c rf433-button-manager-0.5.0-dev.2-linux-amd64.zip.sha256 &&
+unzip -q rf433-button-manager-0.5.0-dev.2-linux-amd64.zip &&
+cd rf433-button-manager &&
+sha256sum --quiet -c SHA256SUMS &&
+./bin/rf433-button-manager --version &&
+sudo python3 scripts/update-prebuilt.py
+```
+
+Check the proposed versions. After **Dry run complete**, use
+`sudo python3 scripts/update-prebuilt.py --apply` in the same folder.
+Keep the printed recovery directory. Wait for **Update verified**, refresh
+the UI, check your saved buttons and test a familiar physical action.
+
+To return from a healthy trial to dev.1, enter the previously verified dev.1
+package folder, verify SHA256SUMS and the binary version again, and run its
+updater first without and then with --apply. Older builds ignore weather
+selections. Remove the new REST configuration from Home Assistant if rolling
+back. For a service that cannot start use the stopped-state instructions
+above. Keep all snapshots private.
