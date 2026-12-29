@@ -1,0 +1,62 @@
+name: Publish HACS integration 0.4.1
+on:
+  push:
+    branches: [ha/integration]
+    paths: [.github/workflows/publish-ha-041.yml]
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'ninoleto/rf433-button-manager' && github.event.before == '12e4532939fd622b67ee9a5912935e1aa54cfa29'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: 12e4532939fd622b67ee9a5912935e1aa54cfa29
+    steps:
+      - name: Confirm both tests passed on the exact commit and check Linux version
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/commits/$GITHUB_SHA" --jq '.parents[0].sha')" = "$TARGET"
+          for workflow in 52597330670 52597330754; do
+            result=$(gh api "$api/actions/runs/$workflow" --jq '[.head_sha, .event, .conclusion] | join(" ")')
+            test "$result" = "$TARGET push success"
+            echo "$workflow passed on $TARGET"
+          done
+          test "$(gh api "$api/releases/latest" --jq .tag_name)" = v0.4.0
+          test "$(gh api "$api/commits/v0.4.0" --jq .sha)" = fae127bd0b2074fd6ceff3f68f1cafe35e1f1be7
+          test "$(gh api "$api/git/matching-refs/tags/v0.4.1" --jq 'map(select(.ref == "refs/tags/v0.4.1")) | length')" = 0
+      - name: Publish only the previously tested integration without changing Latest
+        run: |
+          set -euo pipefail
+          gh release create v0.4.1 --repo "$GITHUB_REPOSITORY" --target "$TARGET" --latest=false \
+            --title "Home Assistant integration 0.4.1 (HACS only)" --notes-file - <<'NOTES'
+          **Home Assistant users only.** The current stable Linux download remains [RF433 Button Manager v0.4.0](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.4.0). This release contains no Linux application update or installer.
+
+          [Open in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=ninoleto&repository=rf433-button-manager&category=integration) · [Setup guide](https://github.com/ninoleto/rf433-button-manager/blob/v0.4.1/docs/HOME_ASSISTANT.md) · [Add integration](https://my.home-assistant.io/redirect/config_flow_start/?domain=rf433_button_manager)
+
+          Requires Home Assistant 2026.12 or later, HACS and a running RF433 Button Manager with the weather feed introduced in **Linux 0.5.0-dev.2**. Linux 0.4.0 does not provide that feed.
+
+          Select weather readings in the RF433 dashboard and paste the read-only token into Home Assistant. Each shared station appears as a device. You can change polling, manage the connection and replace credentials from the GUI. No configuration file edits are needed. Existing button mappings and webhooks are independent.
+
+          Tested with a simulated weather service in Home Assistant 2026.12.3. Physical receiver testing remains separate. Choose v0.4.1 in HACS. Earlier Linux tags lack this integration.
+          NOTES
+      - name: Verify the HACS release, tag and unchanged Linux Latest
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          for n in {1..10}; do
+            latest=$(gh api "$api/releases/latest" --jq .tag_name)
+            hacs=$(gh api "$api/releases?per_page=30" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name')
+            echo "GitHub Latest = $latest, first regular release = $hacs"
+            if [[ "$latest" = v0.4.0 && "$hacs" = v0.4.1 ]]; then break; fi
+            sleep 4
+          done
+          test "$latest" = v0.4.0
+          test "$hacs" = v0.4.1
+          test "$(gh api "$api/commits/v0.4.1" --jq .sha)" = "$TARGET"
+          test "$(gh api "$api/contents/custom_components/rf433_button_manager/manifest.json?ref=v0.4.1" --jq .content | base64 -d | jq -r .version)" = 0.4.1
+          echo "Verified v0.4.1 at $TARGET"
