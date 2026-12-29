@@ -1,0 +1,67 @@
+name: Publish HACS integration 0.4.2
+on:
+  push:
+    branches: [ha/integration]
+    paths: [.github/workflows/publish-ha-042.yml]
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'ninoleto/rf433-button-manager' && github.event.before == 'e57cb24ec1caff6b56a4c7dc4aa14599dbcbc870'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: e57cb24ec1caff6b56a4c7dc4aa14599dbcbc870
+    steps:
+      - name: Confirm both tests passed on the exact commit and check Linux version
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/commits/$GITHUB_SHA" --jq '.parents[0].sha')" = "$TARGET"
+          for workflow in 52622195753 52622195263; do
+            result=$(gh api "$api/actions/runs/$workflow" --jq '[.head_sha, .event, .conclusion] | join(" ")')
+            test "$result" = "$TARGET push success"
+            echo "$workflow passed on $TARGET"
+          done
+          test "$(gh api "$api/actions/runs/52623384625" --jq '[.head_sha, .event, .conclusion] | join(" ")')" = "eb43efa8bd3e2ada0e092b019289540354897209 push success"
+          test "$(gh api "$api/releases/latest" --jq .tag_name)" = v0.4.0
+          test "$(gh api "$api/commits/v0.4.0" --jq .sha)" = fae127bd0b2074fd6ceff3f68f1cafe35e1f1be7
+          test "$(gh api "$api/git/matching-refs/tags/v0.4.2" --jq 'map(select(.ref == "refs/tags/v0.4.2")) | length')" = 0
+      - name: Publish only the previously tested integration without changing Latest
+        run: |
+          set -euo pipefail
+          gh release create v0.4.2 --repo "$GITHUB_REPOSITORY" --target "$TARGET" --latest=false \
+            --title "Home Assistant integration 0.4.2 (HACS only)" --notes-file - <<'NOTES'
+          **HACS integration only.** The stable Linux download remains [v0.4.0](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.4.0). This release does not install or update the Linux service.
+
+          [Open in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=ninoleto&repository=rf433-button-manager&category=integration) · [Sensor setup guide](https://github.com/ninoleto/rf433-button-manager/blob/v0.4.2/docs/HOME_ASSISTANT.md)
+
+          **Existing users** can update in HACS and restart Home Assistant. Keep your current token and export names. Existing integrations, selections and entity IDs are preserved. No changes to remote buttons or webhooks.
+
+          - Recognizes up to six temperature probes, depth, pressure, power, energy totals, current, voltage, CO₂, particulate matter and battery percentage.
+          - Adds binary sensors for explicit contact, water leak and motion states. Polling can miss brief changes. Do not rely on these readings for safety or security.
+          - Setup and troubleshooting now use the term **read-only sensor token**. The previous token format still works.
+
+          Requires Home Assistant 2026.12 or later and HACS. Linux 0.5.0-dev.2 and dev.3 retain their existing readings. For the new types use **Linux 0.5.0-dev.4** or later. Available measurements depend on the receiver, installed decoders and individual devices. Choose what to share under **Sensors → Home Assistant**.
+
+          Software checks used simulated readings in Home Assistant 2026.12.3. Physical compatibility has not been verified for every device.
+          NOTES
+      - name: Verify the HACS release, tag and unchanged Linux Latest
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          for n in {1..10}; do
+            latest=$(gh api "$api/releases/latest" --jq .tag_name)
+            hacs=$(gh api "$api/releases?per_page=30" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name')
+            echo "GitHub Latest = $latest, first regular release = $hacs"
+            if [[ "$latest" = v0.4.0 && "$hacs" = v0.4.2 ]]; then break; fi
+            sleep 4
+          done
+          test "$latest" = v0.4.0
+          test "$hacs" = v0.4.2
+          test "$(gh api "$api/commits/v0.4.2" --jq .sha)" = "$TARGET"
+          test "$(gh api "$api/contents/custom_components/rf433_button_manager/manifest.json?ref=v0.4.2" --jq .content | base64 -d | jq -r .version)" = 0.4.2
+          echo "Verified v0.4.2 at $TARGET"
