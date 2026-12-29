@@ -15,11 +15,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Test Home Assistant setup, polling, settings and removal against a simulated receiver
         run: |
           image=ghcr.io/home-assistant/home-assistant:2026.12.3
           docker pull "$image"
-          docker run --rm --network none -v "$PWD:/work:ro" --entrypoint python "$image" -Bu /work/tests/ha/runtime.py
+          docker network create --internal ha-fixture
+          docker run --rm --network ha-fixture -v "$PWD:/work:ro" --entrypoint python "$image" -Bu /work/tests/ha/test_api.py -v
+          docker run --rm --network ha-fixture -v "$PWD:/work:ro" --entrypoint python "$image" -Bu /work/tests/ha/runtime.py
