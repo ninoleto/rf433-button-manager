@@ -1,7 +1,7 @@
-# Sensors and Home Assistant · 0.5.0-dev.3
+# Sensors and Home Assistant · 0.5.0-dev.4
 
 This is a development build. Keep your previous ZIP, its checksum and a private
-button configuration export. See [trial and rollback](UPGRADING.md#trial-from-050-dev2).
+button configuration export. See [trial and rollback](UPGRADING.md#trial-from-050-dev3).
 The button database still uses schema 2. Sensor discovery requires no new
 receiver process and no changes to learned codes or decoder settings.
 
@@ -12,8 +12,8 @@ like. The service keeps receiving while the page is closed. Learning and
 inspection temporarily pause sensor observation. Do not start a second
 rtl_433 process on the same USB device.
 
-- **Readings** shows up to 32 environmental series. Native readings come from
-  rtl_433. Each key combines model, numeric ID and channel (0 if absent).
+- **Readings** shows up to 32 sensor series. Native readings come from
+  rtl_433. Each key combines model, ID and channel (0 if absent).
   IDs can collide or change after a battery replacement. You cannot infer
   ownership, location or outdoor placement from reception alone.
 - **Discovery** shows up to 128 recent groups by decoded model, ID and channel.
@@ -44,9 +44,34 @@ the app recognizes common rtl_433 fields for temperature, humidity, wind,
 rain, pressure, light, UV and soil moisture. It uses Celsius and km/h, converting
 Fahrenheit and m/s when needed. The dew point is an estimate calculated from
 temperature and relative humidity. Missing values stay missing. No battery
-state is inferred without a battery flag. Valid IDs must be unsigned integers
-within 32 bits for Readings. Unsupported reports can still appear in Discovery
+state is inferred without a battery flag. IDs may be unsigned 32-bit integers or short text identifiers.
+The original Nexus and Emax decoders still require numeric IDs. Unsupported reports can still appear in Discovery
 or Activity. Treat measurements as unverified, especially for safety decisions.
+
+## Additional sensors in dev.4
+
+The receiver must already be tuned to the transmitter’s frequency and the
+installed rtl_433 decoder must report supported fields. A decoder name alone
+cannot establish the model. The same radio and decoder settings are used.
+There is no frequency hopping or automatic enrollment.
+
+| Reading | Recognized input |
+|---|---|
+| Probes 1–6 | Numbered temperature fields in °C or °F. Displayed in °C |
+| Depth | `depth_cm`, including TS-FT002. No tank volume calculation |
+| Pressure | `pressure_kPa` or `pressure_PSI` normalized to kPa. Separate from air pressure in hPa |
+| Electricity | Watts, channels 0–2, amps, volts and accumulated Wh or kWh. Includes CurrentCost power, Efergy-e2CT current and Ikea-Sparsnas power |
+| Air quality | CO₂ in ppm and PM1, PM2.5 and PM10 in µg/m³ |
+| Battery level | Percentage when explicitly reported or supported by the decoder |
+| Binary states | Explicit `motion_detected`, `contact_open` and `water_leak`. DSC-Security closed contact is inverted. WH55 and Bresser-Leakage alarms indicate water |
+
+Missing values remain unavailable. A binary sensor shows the last reported
+state and can miss short changes between polls. Silence never means dry,
+closed or clear. Do not rely on these signals for life safety or security.
+Commands, generic alarm codes and unsupported fields are excluded from sharing.
+Check **Activity → Decoded data** locally to inspect an unrecognized report.
+New measurements are opt-in. Updating both applications preserves the existing
+selection, token and Home Assistant entity IDs. Do not replace a working token.
 
 ## Install with HACS
 
@@ -55,21 +80,21 @@ The RF433 dashboard has a step-by-step guide just below **Download Home Assistan
 You can skip that download for HACS.
 
 1. In **RF433 → Sensors → Discovery**, select **Set up in Home Assistant**
-   on a weather sensor. Choose readings and **Save selection**. You can
+   on a supported sensor. Choose readings and **Save selection**. You can
    also do this from **Sensors → Home Assistant**. The first export defaults
-   to `outdoor`. Give each additional station a unique name, such as `nexus`.
+   to `outdoor`. Give each additional sensor a unique name, such as `nexus`.
 2. In **Home Assistant → HACS → Browse → Add from link**, paste
    `https://github.com/ninoleto/rf433-button-manager` and click **Add**.
    The dashboard's **Copy GitHub link** button copies exactly that URL.
    Older versions use **HACS → ⋮ → Custom repositories → Integration**.
 3. Download **RF433 Button Manager** in HACS. Select the integration release
-   **v0.4.1**. Restart Home Assistant if prompted.
+   **v0.4.2**. Restart Home Assistant if prompted.
 4. Open **Settings → Devices & services → Add integration** in Home Assistant,
    search for **RF433 Button Manager**, and select it. A local manager is
    detected on the same host with host networking. For remote HTTPS and
-   certificate setup, see the [connection guide](https://github.com/ninoleto/rf433-button-manager/blob/v0.4.1/docs/HOME_ASSISTANT.md).
+   certificate setup, see the [connection guide](https://github.com/ninoleto/rf433-button-manager/blob/v0.4.2/docs/HOME_ASSISTANT.md).
 5. In **RF433 → Sensors → Home Assistant**, click **Create read-only token**,
-   then **Copy token**. Paste the entire line into the weather token field in
+   then **Copy token**. Paste the token into **Read-only sensor token** in
    Home Assistant, submit, then choose **Hide and clear** in RF433. Keep the
    line private. Replacing a token immediately invalidates the old one.
 6. On the integration's device page, open **RF Outdoor** for the `outdoor`
@@ -79,7 +104,7 @@ You can skip that download for HACS.
 
 Discovery lists decoder matches. A single transmission can match several
 decoders. A protocol name alone cannot identify a device or confirm an alarm.
-Only supported environmental readings can be shared. Discovery shortcuts
+Only supported sensor readings can be shared. Discovery shortcuts
 prepare a selection for review and never save it automatically.
 
 ## Alternative manual REST setup
@@ -87,18 +112,18 @@ prepare a selection for review and never save it automatically.
 Use only one method to avoid duplicate entities.
 
 1. On the RF433 dashboard open **Sensors → Home Assistant**. Choose a decoded
-   station. Reopen this view to refresh the list after new reports arrive.
+   sensor. Reopen this view to refresh the list after new reports arrive.
 2. Keep the export name `outdoor` or enter another lowercase name. Check
    the fields to share and choose **Save selection**. Each name represents
-   one station. To change the source later, save another station under the
+   one sensor. To change the source later, save another sensor under the
    same name and confirm. Use the same fields to retain the same entity IDs.
-   Save a different name to add another station. **Remove** stops that export.
-3. Choose **Create read-only token**. Copy the displayed line once to Home
+   Save a different name to add another sensor. **Remove** stops that export.
+3. Choose **Create read-only token**. Click **Copy YAML secret** and paste the line into Home
    Assistant's private `secrets.yaml`, then choose **Hide and clear**.
    Never post the token or use the dashboard management credential here.
-   The weather token only reads `GET /api/weather`. Replacing or revoking
+   The sensor token only reads `GET /api/weather`. Replacing or revoking
    it immediately invalidates the old token for subsequent requests.
-4. Choose **Download Home Assistant YAML**. Merge `rf433-weather.yaml` into
+4. Choose **Download Home Assistant YAML**. Merge `rf433-sensors.yaml` into
    `configuration.yaml`. If you already have a `rest:` section, append
    the new resource to its list instead of creating a second section.
    Regenerate after changing fields or adding/removing names. Remove obsolete
@@ -119,12 +144,12 @@ Home Assistant, publish via MQTT or modify a panel automatically. All sharing
 is opt-in. The server stores selections and a token digest in the private
 `weather-settings.json` beside the application database. The stopped updater
 snapshot includes it. The button JSON export does not. A damaged or insecure
-weather settings file disables sharing without preventing normal button use.
+sensor settings file disables sharing without preventing normal button use.
 
 ## Existing dev.1 installations
 
 The optional earlier `sensors.token` continues to read the Nexus-only
-`GET /api/sensors` feed independently. Removing a new weather selection does
+`GET /api/sensors` feed independently. Removing a new sensor selection does
 not revoke that older access. To retire it, remove the old private token file
 and restart the service at a convenient time. The new token never grants
 access to the legacy feed, raw events, history or management.

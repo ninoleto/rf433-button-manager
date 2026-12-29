@@ -71,6 +71,7 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
   await check('discovery, HACS setup, clipboard isolation and optional YAML', async () => {
     const key='Emax-EM3551H-1234-4', now=new Date().toISOString();
     const weather={source:'rtl_433', at:now, count:5, temperature_C:9.8, humidity:80, wind_avg_km_h:0, wind_max_km_h:3.6, wind_dir_deg:86, rain_mm:15.8};
+    weather.measurements = {temperature_1_C:205, power_W:0, water_leak:false};
     const devices=[{model:'Emax-EM3551H',id:'1234',channel:'4',reports:5,first:now,last:now,sensor:key},
       {model:'Smoke-GS558',id:'1',reports:1,first:now,last:now}];
     const stations={};
@@ -83,6 +84,9 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await page.locator('#view-sensors').click();
     await visible(page.locator('#sensor-list .sensor-card').first());
     assert.match(await page.locator('#sensor-list').innerText(),/86° E/);
+    assert.match(await page.locator('#sensor-list').innerText(),/205 °C/);
+    assert.match(await page.locator('#sensor-list').innerText(),/0 W/);
+    assert.match(await page.locator('#sensor-list').innerText(),/Dry/);
     await page.locator('#sensor-discover').click();
     await visible(page.locator('#sensor-inventory article').first());
     assert.match(await page.locator('#sensor-inventory').innerText(),/Channel 4/);
@@ -91,6 +95,8 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await page.locator('#sensor-inventory button').click();
     await visible(page.locator('#weather-fields input').first());
     assert.equal(await page.locator('#weather-station').inputValue(),key);
+    assert.doesNotMatch(await page.locator('#weather-share').innerText(),/weather token|weather station/i);
+    assert.match(await page.locator('#hacs-guide').textContent(),/Read-only sensor token/);
     assert.equal(await page.locator('#weather-save').isDisabled(),true);
     await visible(page.locator('#weather-download + #hacs-guide'));
     await context.grantPermissions(['clipboard-write','clipboard-read'],{origin:base});
@@ -103,12 +109,15 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     }
     await page.setViewportSize({width:1440,height:1100});
     await page.locator('#weather-fields input[value="temperature_C"]').check();
+    await page.locator('#weather-fields input[value="water_leak"]').check();
     await page.locator('#weather-save').click();
     await visible(page.locator('#weather-saved .weather-row'));
-    assert.deepEqual(stations.outdoor,{key,fields:['temperature_C']});
+    assert.deepEqual(stations.outdoor,{key,fields:['temperature_C','water_leak']});
     await page.locator('#weather-create').click();
     await visible(page.locator('#weather-token'));
     await page.locator('#weather-copy').click();
+    await page.waitForFunction(async()=>await navigator.clipboard.readText()==='synthetic-weather-test');
+    await page.locator('#sensor-yaml-secret').click();
     await page.waitForFunction(async()=>await navigator.clipboard.readText()==='rf433_weather_auth: "Bearer synthetic-weather-test"');
     assert.doesNotMatch(await page.locator('#hacs-guide').innerText(),/synthetic-weather-test/);
     await context.clearPermissions();
@@ -118,6 +127,9 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     const yaml=fs.readFileSync(await download.path(),'utf8');
     assert.match(yaml,/rf433_weather_outdoor_temperature_c/);
     assert.match(yaml,/!secret rf433_weather_auth/);
+    assert.match(yaml,/binary_sensor:/);
+    assert.match(yaml,/device_class: moisture/);
+    assert.doesNotMatch(yaml,/temperature_1_C|power_W/);
     assert.doesNotMatch(yaml,/synthetic-weather-test|humidity|Emax/);
     await page.locator('#view-remotes').click();
     assert.equal(await page.locator('#weather-token').inputValue(),'');

@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Weather selections and the read-only credential are independent of Config,
+// Sensor selections and the read-only credential are independent of Config,
 // the legacy Nexus token, and the database understood by older executables.
 type weatherStation struct {
 	Key    string   `json:"key"`
@@ -35,6 +35,10 @@ func weatherFields(v sensorReading) map[string]any {
 	data, _ := json.Marshal(v.sensorPoint)
 	_ = json.Unmarshal(data, &out)
 	delete(out, "at")
+	delete(out, "measurements")
+	for key, value := range v.Extra {
+		out[key] = value
+	}
 	if v.BatteryOK != nil {
 		out["battery_ok"] = *v.BatteryOK
 	}
@@ -55,18 +59,18 @@ func (a *App) OpenWeather(dir string) error {
 	info, err := os.Lstat(path)
 	if !os.IsNotExist(err) {
 		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 65536 {
-			return errors.New("expected a private, regular weather settings file")
+			return errors.New("expected a private, regular sensor settings file")
 		}
 		raw, err := os.ReadFile(path)
 		if err != nil || json.Unmarshal(raw, &cfg) != nil || len(cfg.Stations) > sensorLimit || cfg.Stations == nil {
-			return errors.New("cannot load weather settings")
+			return errors.New("cannot load sensor settings")
 		}
 		if hash, err := hex.DecodeString(cfg.Hash); err != nil || cfg.Hash != "" && len(hash) != sha256.Size {
-			return errors.New("invalid weather credential")
+			return errors.New("invalid sensor credential")
 		}
 		for alias, station := range cfg.Stations {
 			if !aliasPattern.MatchString(alias) || station.Key == "" || len(station.Fields) == 0 || len(station.Fields) > 20 {
-				return errors.New("invalid weather selection")
+				return errors.New("invalid sensor selection")
 			}
 		}
 	}
@@ -76,11 +80,11 @@ func (a *App) OpenWeather(dir string) error {
 
 func (a *App) saveWeatherLocked(next weatherSettings) error {
 	if a.closed || a.demo || next.path == "" {
-		return errors.New("weather settings unavailable")
+		return errors.New("sensor settings unavailable")
 	}
 	f, err := os.CreateTemp(filepath.Dir(next.path), ".weather-*")
 	if err != nil {
-		return errors.New("cannot create private weather settings")
+		return errors.New("cannot create private sensor settings")
 	}
 	defer os.Remove(f.Name())
 	err = json.NewEncoder(f).Encode(next)
@@ -88,7 +92,7 @@ func (a *App) saveWeatherLocked(next weatherSettings) error {
 		err = f.Sync()
 	}
 	if closeErr := f.Close(); err != nil || closeErr != nil || os.Rename(f.Name(), next.path) != nil {
-		return errors.New("could not save weather settings")
+		return errors.New("could not save sensor settings")
 	}
 	a.weather = next
 	return nil
@@ -110,7 +114,7 @@ func (a *App) setStation(alias string, s weatherStation, remove bool) error {
 	if !remove {
 		v := a.sensors[s.Key]
 		if v == nil || v.Source != "rtl_433" || a.now().Sub(v.At) >= 24*time.Hour {
-			return errors.New("choose a decoded station from the last 24 hours")
+			return errors.New("choose a decoded sensor from the last 24 hours")
 		}
 		if len(next.Stations) >= sensorLimit || len(s.Fields) == 0 || len(s.Fields) > 20 {
 			return errors.New("choose readings for up to 32 exports")
@@ -118,7 +122,7 @@ func (a *App) setStation(alias string, s weatherStation, remove bool) error {
 		values := weatherFields(v.sensorReading)
 		for i, field := range s.Fields {
 			if _, ok := values[field]; !ok || slices.Contains(s.Fields[:i], field) {
-				return errors.New("choose distinct measurements currently reported by this station")
+				return errors.New("choose distinct measurements currently reported by this sensor")
 			}
 		}
 		next.Stations[alias] = s
@@ -135,7 +139,7 @@ func (a *App) changeWeatherToken(revoke bool) (string, error) {
 	if !revoke {
 		var buf [32]byte
 		if _, err := rand.Read(buf[:]); err != nil {
-			return "", errors.New("cannot generate a weather credential")
+			return "", errors.New("cannot generate a sensor credential")
 		}
 		token = hex.EncodeToString(buf[:])
 		hash := sha256.Sum256([]byte(token))

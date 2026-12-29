@@ -96,13 +96,14 @@
         <div class="weather-share" id="weather-share" hidden>
           <div class="sensor-card">
             <h2>Choose what to share</h2>
-            <p class="hint">Only selected readings are shared. Keep the same export name when replacing a station to preserve your Home Assistant entity IDs.</p>
+            <p class="hint">Only selected readings are shared. Keep the same export name when replacing a sensor to preserve your Home Assistant entity IDs.</p>
             <div id="weather-saved"></div>
-            <label for="weather-station">Decoded station</label>
+            <label for="weather-station">Decoded sensor</label>
             <select id="weather-station"></select>
             <label for="weather-name">Export name</label>
             <input id="weather-name" type="text" value="outdoor" maxlength="31" autocomplete="off" spellcheck="false">
             <div id="weather-fields"></div>
+            <p class="hint" id="sensor-state-hint" hidden>These states show the last report. Brief changes can be missed between polls. Do not rely on them for emergency or security alerts.</p>
             <button type="button" id="weather-save" class="primary">Save selection</button>
           </div>
           <div class="sensor-card">
@@ -113,10 +114,11 @@
               <button type="button" id="weather-revoke" class="text-button danger">Revoke</button>
             </div>
             <div id="weather-secret" hidden>
-              <label for="weather-token">Private weather token · Copy this entire line before leaving this tab.</label>
+              <label for="weather-token">Private sensor token · Copy this token before leaving this tab.</label>
               <textarea readonly id="weather-token" rows="3" spellcheck="false"></textarea>
               <button type="button" class="secondary compact" id="weather-copy">Copy token</button>
               <button type="button" class="secondary compact" id="weather-hide">Hide and clear</button>
+              <button type="button" class="text-button compact" id="sensor-yaml-secret">Copy YAML secret</button>
             </div>
             <p class="hint">The YAML download is optional. Skip it if you use HACS.</p>
             <button type="button" id="weather-download" class="secondary">Download Home Assistant YAML</button>
@@ -124,8 +126,8 @@
               <h3 id="hacs-title">Install with HACS</h3>
               <p>Use Home Assistant 2026.12 or later with <a href="https://www.hacs.xyz/docs/use/download/download/" target="_blank" rel="noopener noreferrer">HACS installed</a>. No terminal or file edits are needed for this integration.</p>
               <ol>
-                <li><strong>Share a station</strong>
-                  <p>Under <b>Choose what to share</b>, select a decoded station, keep the export name <b>outdoor</b>, tick the readings you want and click <b>Save selection</b>. Already saved? Continue below.</p>
+                <li><strong>Share a sensor</strong>
+                  <p>Under <b>Choose what to share</b>, select a decoded sensor, pick a unique export name such as <b>outdoor</b> or <b>garage</b>, tick the readings you want and click <b>Save selection</b>. Already saved? Continue below.</p>
                 </li>
                 <li><strong>Add the GitHub repository</strong>
                   <p>Open Home Assistant in another tab. Go to <b>HACS → Browse → Add from link</b>. Paste this address into <b>GitHub link</b> and click <b>Add</b>. Choose <b>Integration</b> if asked.</p>
@@ -136,26 +138,26 @@
                   <p class="hacs-note">Older HACS versions use <b>⋮ → Custom repositories</b>. Use the same GitHub address and select <b>Integration</b>.</p>
                 </li>
                 <li><strong>Download the integration</strong>
-                  <p>In HACS, open <b>RF433 Button Manager</b> and click <b>Download</b>. Select the Home Assistant release (v0.4.1) and confirm. If prompted, go to <b>Settings → System → Power → Restart Home Assistant</b>.</p>
+                  <p>In HACS, open <b>RF433 Button Manager</b> and click <b>Download</b>. Choose the sensor integration (v0.4.2 or later) and confirm. If you already use v0.4.1, update it in HACS and keep your token. If prompted, go to <b>Settings → System → Power → Restart Home Assistant</b>.</p>
                 </li>
                 <li><strong>Connect your manager</strong>
                   <p>In Home Assistant, open <b>Settings → Devices &amp; services → Add integration</b>. Search for <b>RF433 Button Manager</b> and select it. A manager on the same host is usually detected automatically.</p>
-                  <p>Return here, choose <b>Create read-only token</b> and click <b>Copy token</b>. Paste the complete line into <b>Read-only weather token</b> in Home Assistant and submit. Then click <b>Hide and clear</b> here.</p>
+                  <p>Return here, choose <b>Create read-only token</b> and click <b>Copy token</b>. Paste the token into <b>Read-only sensor token</b> in Home Assistant and submit. Then click <b>Hide and clear</b> here.</p>
                   <p class="hacs-note">Already connected? Keep your current token. <b>Replace token</b> immediately disconnects every client using the old token until you enter the new one.</p>
                 </li>
                 <li><strong>Check your readings</strong>
-                  <p>Open <b>RF433 Button Manager → Devices → RF Outdoor</b> in Home Assistant. Look for <b>Receiving reports · Connected</b> and a recent <b>Last report</b>. Changes to your selection appear automatically, usually within 30 seconds.</p>
+                  <p>Open <b>RF433 Button Manager → Devices</b> in Home Assistant. For example, <b>garage</b> appears as <b>RF Garage</b>. Look for <b>Receiving reports · Connected</b> and a recent <b>Last report</b>. Changes to your selection appear automatically, usually within 30 seconds.</p>
                 </li>
               </ol>
               <details>
                 <summary>Connection or readings missing?</summary>
                 <p><b>Manager address requested?</b> For a shared host with host networking, use <code>http://127.0.0.1:8787</code>. For another computer or a container with its own network, enter the manager’s reachable HTTPS address. For private HTTPS, use <b>Settings → Download local HTTPS trust certificate</b> in RF433 and paste the public PEM text into the trust field.</p>
-                <p><b>Token rejected?</b> Use the weather token from this page. Keep your dashboard login token private. If you lost the weather token, replace it here and update every connected client.</p>
-                <p><b>No readings?</b> Check the saved export above and the <b>Readings</b> tab. Only decoded stations can be shared. A receiver disconnect or ten minutes without a report makes measurements unavailable until a fresh report arrives.</p>
+                <p><b>Token rejected?</b> Use the sensor token from this page. Keep your dashboard login token private. If you lost the sensor token, replace it here and update every connected client.</p>
+                <p><b>No readings?</b> Check the saved export above and the <b>Readings</b> tab. Only decoded sensors with supported measurements can be shared. A receiver disconnect or ten minutes without a report makes measurements unavailable until a fresh report arrives.</p>
               </details>
               <details>
                 <summary>Manual REST setup with YAML</summary>
-                <p>Choose one setup method to avoid duplicate entities. For manual setup, save the full token line in <code>secrets.yaml</code>. The download contains no credentials. Merge its <code>rest:</code> section into <code>configuration.yaml</code>, appending to any existing REST list. Check the address and certificate from Home Assistant, validate your configuration and reload the REST integration. Update the YAML after changing your selection.</p>
+                <p>Choose one setup method to avoid duplicate entities. For manual setup, click <b>Copy YAML secret</b> while the token is visible and paste the line into <code>secrets.yaml</code>. The original secret name is retained for compatibility. The download contains no credentials. Merge its <code>rest:</code> section into <code>configuration.yaml</code>, appending to any existing REST list. Check the address and certificate from Home Assistant, validate your configuration and reload the REST integration. Update the YAML after changing your selection.</p>
               </details>
             </section>
           </div>

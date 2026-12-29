@@ -15,24 +15,25 @@ const sensorLimit = 32
 const historyLimit = 144
 
 type sensorPoint struct {
-	At        time.Time `json:"at"`
-	C         *float64  `json:"temperature_C,omitempty"`
-	RH        *int      `json:"humidity,omitempty"`
-	Wind      *float64  `json:"wind_avg_km_h,omitempty"`
-	Gust      *float64  `json:"wind_max_km_h,omitempty"`
-	Direction *float64  `json:"wind_dir_deg,omitempty"`
-	Rain      *float64  `json:"rain_mm,omitempty"`
-	Pressure  *float64  `json:"pressure_hPa,omitempty"`
-	Light     *float64  `json:"light_lux,omitempty"`
-	UV        *float64  `json:"uvi,omitempty"`
-	Moisture  *float64  `json:"moisture,omitempty"`
-	Dew       *float64  `json:"dew_point_C,omitempty"`
+	At        time.Time      `json:"at"`
+	C         *float64       `json:"temperature_C,omitempty"`
+	RH        *int           `json:"humidity,omitempty"`
+	Wind      *float64       `json:"wind_avg_km_h,omitempty"`
+	Gust      *float64       `json:"wind_max_km_h,omitempty"`
+	Direction *float64       `json:"wind_dir_deg,omitempty"`
+	Rain      *float64       `json:"rain_mm,omitempty"`
+	Pressure  *float64       `json:"pressure_hPa,omitempty"`
+	Light     *float64       `json:"light_lux,omitempty"`
+	UV        *float64       `json:"uvi,omitempty"`
+	Moisture  *float64       `json:"moisture,omitempty"`
+	Dew       *float64       `json:"dew_point_C,omitempty"`
+	Extra     map[string]any `json:"measurements,omitempty"`
 }
 
 type sensorReading struct {
 	sensorPoint
 	Model     string                 `json:"model"`
-	ID        uint32                 `json:"id"`
+	ID        any                    `json:"id"`
 	Channel   uint8                  `json:"channel"`
 	BatteryOK *bool                  `json:"battery_ok,omitempty"`
 	Levels    *receiver.SignalLevels `json:"levels,omitempty"`
@@ -53,18 +54,22 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 	var v struct {
 		sensorPoint
 		Model   string   `json:"model"`
-		ID      *uint32  `json:"id"`
 		Channel uint8    `json:"channel"`
-		Battery *uint8   `json:"battery_ok"`
+		Battery *float64 `json:"battery_ok"`
 		F       *float64 `json:"temperature_F"`
 		WindMS  *float64 `json:"wind_avg_m_s"`
 		GustMS  *float64 `json:"wind_max_m_s"`
 	}
 	var fields map[string]json.RawMessage
-	if len(raw) > 4096 || json.Unmarshal(raw, &v) != nil || v.ID == nil || !validModel(v.Model) ||
-		json.Unmarshal(raw, &fields) != nil || v.Battery != nil && *v.Battery > 1 {
+	if len(raw) > 4096 || json.Unmarshal(raw, &v) != nil || !validModel(v.Model) ||
+		json.Unmarshal(raw, &fields) != nil || v.Battery != nil && (*v.Battery < 0 || *v.Battery > 1) {
 		return sensorReading{}, false
 	}
+	id, ok := sensorIdentity(fields["id"])
+	if !ok || strings.HasPrefix(v.Model, "RFB-") || v.Model == "Smoke-GS558" || v.Model == "Akhan-100F14" {
+		return sensorReading{}, false
+	}
+	// Reject control payloads before interpreting any measurements.
 	for _, k := range []string{"command", "cmd", "button", "code", "codes", "action", "state", "data"} {
 		if fields[k] != nil {
 			return sensorReading{}, false
@@ -72,7 +77,7 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 	}
 	// Some supported remotes use button1, button2 etc. in mixed reports.
 	for key := range fields {
-		if strings.HasPrefix(key, "button") {
+		if strings.HasPrefix(strings.ToLower(key), "button") {
 			return sensorReading{}, false
 		}
 	}
@@ -87,8 +92,11 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 	v.Wind = convert(v.Wind, v.WindMS, 0, 3.6)
 	v.Gust = convert(v.Gust, v.GustMS, 0, 3.6)
 	v.Dew = nil
+	// Discard any nested values supplied by the sender. Only derive extras
+	// from validated fields in this packet, never from a previous reading.
+	v.Extra = sensorExtras(v.Model, fields)
 	if v.C == nil && v.RH == nil && v.Wind == nil && v.Gust == nil && v.Direction == nil && v.Rain == nil &&
-		v.Pressure == nil && v.UV == nil && v.Light == nil && v.Moisture == nil {
+		v.Pressure == nil && v.UV == nil && v.Light == nil && v.Moisture == nil && len(v.Extra) == 0 {
 		return sensorReading{}, false
 	}
 	outside := func(x *float64, low, high float64) bool { return x != nil && (*x < low || *x > high) }
@@ -98,14 +106,15 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 		outside(v.UV, 0, 50) || outside(v.Moisture, 0, 100) {
 		return sensorReading{}, false
 	}
+	numericID, numeric := id.(uint32)
 	switch v.Model {
 	case "Nexus-T", "Nexus-TH":
-		if *v.ID > 255 || v.Channel < 1 || v.Channel > 3 || v.Battery == nil || v.C == nil ||
+		if !numeric || numericID > 255 || v.Channel < 1 || v.Channel > 3 || v.Battery == nil || v.C == nil ||
 			outside(v.C, -50, 100) || (v.Model == "Nexus-TH") != (v.RH != nil) || v.RH != nil && *v.RH == 0 {
 			return sensorReading{}, false
 		}
 	case "Emax-EM3551H":
-		if *v.ID > 4095 || v.Channel != 4 || v.C == nil || v.RH == nil || v.Battery == nil {
+		if !numeric || numericID > 4095 || v.Channel != 4 || v.C == nil || v.RH == nil || v.Battery == nil {
 			return sensorReading{}, false
 		}
 	}
@@ -117,13 +126,29 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 	}
 	var battery *bool
 	if v.Battery != nil {
-		ok := *v.Battery == 1
-		battery = &ok
+		if *v.Battery != 0 && *v.Battery != 1 {
+			switch v.Model {
+			case "Fineoffset-WH45", "Fineoffset-WH55", "Ikea-Sparsnas", "Fineoffset-WH43":
+			default:
+				return sensorReading{}, false
+			}
+		}
+		switch v.Model {
+		case "Fineoffset-WH45", "Fineoffset-WH55", "Ikea-Sparsnas":
+			if _, present := v.Extra["battery_pct"]; !present {
+				v.Extra["battery_pct"] = math.Round(*v.Battery * 100)
+			}
+		default:
+			if *v.Battery == 0 || *v.Battery == 1 {
+				ok := *v.Battery == 1
+				battery = &ok
+			}
+		}
 	}
 	return sensorReading{
 		sensorPoint: v.sensorPoint,
 		Model:       v.Model,
-		ID:          *v.ID,
+		ID:          id,
 		Channel:     v.Channel,
 		BatteryOK:   battery,
 		Levels:      receiver.ParseSignalLevels(raw),
@@ -131,7 +156,12 @@ func decodeSensor(raw []byte) (sensorReading, bool) {
 	}, true
 }
 
-func (v sensorReading) key() string { return fmt.Sprintf("%s-%d-%d", v.Model, v.ID, v.Channel) }
+func (v sensorReading) key() string {
+	if s, ok := v.ID.(string); ok {
+		return fmt.Sprintf("%s-s:%s-%d", v.Model, s, v.Channel)
+	}
+	return fmt.Sprintf("%s-%d-%d", v.Model, v.ID, v.Channel)
+}
 
 func (a *App) observeSensorLocked(v sensorReading) {
 	if a.closed || a.demo || a.learning != nil || a.captureSuppressed || a.receiverGeneration != a.receiverApplied {

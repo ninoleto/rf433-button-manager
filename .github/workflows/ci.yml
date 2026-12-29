@@ -50,6 +50,10 @@ jobs:
           git archive 4d5cfdd7e76e1dd31f9632c20f11206a0807d2e2 | tar -x -C "$dev2"
           make -C "$dev2" build
           python3 scripts/test-version-roundtrip.py "$dev2/bin/rf433-button-manager" bin/rf433-button-manager
+          dev3=$(mktemp -d)
+          git archive 626d325bdc0917c144abf111023eab799557c5e0 | tar -x -C "$dev3"
+          make -C "$dev3" build
+          python3 scripts/test-version-roundtrip.py "$dev3/bin/rf433-button-manager" bin/rf433-button-manager
       - name: Check browser layouts and actions with disposable demo data
         run: |
           set -euo pipefail
@@ -71,7 +75,7 @@ jobs:
           unzip -q dist/*.zip -d "$scratch"
           pkg="$scratch/rf433-button-manager"
           (cd "$pkg" && sha256sum --quiet -c SHA256SUMS)
-          test "$("$pkg/bin/rf433-button-manager" --version)" = "0.5.0-dev.3"
+          test "$("$pkg/bin/rf433-button-manager" --version)" = "0.5.0-dev.4"
           git clone -q --branch main "$pkg/rf433-button-manager.git.bundle" "$scratch/rebuild"
           test "$(git -C "$scratch/rebuild" rev-parse HEAD)" = "$GITHUB_SHA"
           make -C "$scratch/rebuild" build

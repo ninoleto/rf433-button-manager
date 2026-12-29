@@ -49,6 +49,9 @@ func (a *App) discoverLocked(raw []byte, model string, v sensorReading, weather 
 	now := a.now().UTC()
 	device, channel := discoveryPart(id.ID), discoveryPart(id.Channel)
 	key := fmt.Sprintf("%s|%s|%s", model, device, channel)
+	if len(id.ID) > 0 && id.ID[0] == '"' {
+		key += "|text"
+	}
 	if a.discovery == nil {
 		a.discovery = make(map[string]discoveredDevice)
 	}

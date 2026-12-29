@@ -1116,16 +1116,40 @@
     light_lux: ['Light','lx','illuminance'],
     uvi: ['UV index',''],
     moisture: ['Soil moisture','%','moisture'],
+    temperature_1_C: ['Probe 1','°C','temperature'],
+    temperature_2_C: ['Probe 2','°C','temperature'],
+    temperature_3_C: ['Probe 3','°C','temperature'],
+    temperature_4_C: ['Probe 4','°C','temperature'],
+    temperature_5_C: ['Probe 5','°C','temperature'],
+    temperature_6_C: ['Probe 6','°C','temperature'],
+    depth_cm: ['Depth','cm','distance'],
+    pressure_kPa: ['Pressure','kPa','pressure'],
+    power_W: ['Power','W','power'],
+    power0_W: ['Power channel 0','W','power'],
+    power1_W: ['Power channel 1','W','power'],
+    power2_W: ['Power channel 2','W','power'],
+    energy_kWh: ['Energy total','kWh','energy'],
+    current_A: ['Current','A','current'],
+    voltage_V: ['Voltage','V','voltage'],
+    co2_ppm: ['Carbon dioxide','ppm','carbon_dioxide'],
+    pm1_ug_m3: ['PM1','µg/m³','pm1'],
+    pm2_5_ug_m3: ['PM2.5','µg/m³','pm25'],
+    pm10_ug_m3: ['PM10','µg/m³','pm10'],
+    battery_pct: ['Battery level','%','battery'],
+    water_leak: ['Water leak','','moisture','Wet','Dry'],
+    contact_open: ['Contact','','opening','Open','Closed'],
+    motion_detected: ['Motion','','motion','Detected','Clear'],
     battery_ok: ['Battery',''],
     rssi_dbfs: ['Signal','dBFS'],
     snr_db: ['SNR','dB']
   };
   function measurements(s) {
     return Object.keys(metrics).filter(k => Number.isFinite(s[k]) || Number.isFinite(s.levels?.[k]) ||
-      (k === 'battery_ok' && typeof s.battery_ok === 'boolean'));
+      ((k === 'battery_ok' || metrics[k][3]) && typeof s[k] === 'boolean'));
   }
   function displayValue(s, key) {
     const n = s[key];
+    if (metrics[key][3]) return metrics[key][n ? 3 : 4];
     if (key === 'wind_dir_deg') {
       const compass = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
       return n + '° ' + compass[Math.round(n / 22.5) % 16];
@@ -1142,7 +1166,7 @@
       (s.stale ? 'Stale · ' : '') + (estimate ? 'Pulse estimate' : 'rtl_433')));
     const values = node('div', 'sensor-values');
     for (const k of measurements(s)) {
-      if (!Number.isFinite(s[k])) continue;
+      if (!Number.isFinite(s[k]) && !metrics[k][3]) continue;
       const column = node('div');
       column.append(node('small', '', metrics[k][0]), node('strong', '', displayValue(s,k)));
       values.append(column);
@@ -1155,13 +1179,16 @@
     if (Number.isFinite(s.levels?.rssi_dbfs)) details.append(node('span', '', s.levels.rssi_dbfs.toFixed(1) + ' dBFS'));
     if (Number.isFinite(s.levels?.snr_db)) details.append(node('span', '', 'SNR ' + s.levels.snr_db.toFixed(1) + ' dB'));
     card.append(details);
-    if (s.rain_mm != null) card.append(node('p','hint','Rain counter is cumulative. It can reset when the station restarts.'));
+    if (s.rain_mm != null) card.append(node('p','hint','Rain counter is cumulative. It can reset when the sensor restarts.'));
+    const binary = measurements(s).some(k=>metrics[k][3]);
+    if (binary) card.append(node('p','hint','Last reported states only. Silence does not indicate a safe condition.'));
     let charts = 0;
-    for (const field of ['temperature_C','humidity','wind_avg_km_h','wind_max_km_h','rain_mm','pressure_hPa','moisture','light_lux','uvi']) {
+    for (const field of measurements(s)) {
+      if (!Number.isFinite(s[field]) || ['dew_point_C','wind_dir_deg','battery_pct'].includes(field)) continue;
       const chart = trend(s.history || [], field, ' ' + metrics[field][1], charts % 2 ? '--sensor-blue' : '--accent');
       if (chart) { card.append(chart); charts++; }
     }
-    if (!charts) card.append(node('p', 'hint', 'Trends need readings from two 10-minute intervals.'));
+    if (!charts && !binary) card.append(node('p', 'hint', 'Trends need readings from two 10-minute intervals.'));
     if (estimate) card.append(node('p', 'hint', 'Unconfirmed reading. Excluded from Home Assistant export.'));
     return card;
   }
@@ -1186,7 +1213,7 @@
     for (const d of [...devices].sort((a,b) => b.last.localeCompare(a.last))) {
       const item = node('article','sensor-card');
       const line = node('div','sensor-line');
-      line.append(node('h2','', d.model), node('span','sensor-source',d.sensor ? 'Weather sensor' : d.id ? 'Decoder match' : 'Protocol group'));
+      line.append(node('h2','', d.model), node('span','sensor-source',d.sensor ? 'Sensor' : d.id ? 'Decoder match' : 'Protocol group'));
       const labels = [d.id ? 'ID ' + d.id : 'No device ID', d.channel ? 'Channel ' + d.channel : '', d.reports + (d.reports === 1 ? ' report' : ' reports')];
       const elapsed = (Date.parse(d.last) - Date.parse(d.first)) / 1000;
       if (elapsed > 0 && d.reports > 1) labels.push('Mean interval ' + (elapsed / (d.reports-1)).toFixed(1) + ' s');
@@ -1201,12 +1228,12 @@
         share.addEventListener('click',()=>openSensorPage('sharing',d.sensor));
         item.append(share);
       } else {
-        let reason = 'No supported weather readings. See Activity for decoded data.';
+        let reason = 'No supported measurements. See Activity for decoded data.';
         if (/^RFB-(PCM|PWM|PPM)-/.test(d.model)) reason = 'Learned decoder profile. Multiple buttons can match this pattern.';
-        if (d.model === 'Schrader') reason = 'Possible tire pressure sensor. The weather integration does not support tire data.';
+        if (d.model === 'Schrader') reason = 'Possible tire pressure sensor. Waiting for a supported pressure or temperature report.';
         if (d.model === 'Akhan-100F14') reason = 'Possible key fob signal. This match alone cannot identify a remote.';
         if (d.model === 'Smoke-GS558') reason = 'Possible smoke detector protocol. This match does not confirm an alarm.';
-        item.append(node('p','hint',reason),node('p','inventory-local','Discovery only · No weather export'));
+        item.append(node('p','hint',reason),node('p','inventory-local','Discovery only · No supported measurements'));
       }
       fragment.append(item);
     }
@@ -1227,6 +1254,7 @@
         fieldChecks.push(input);
       }
     }
+    $('sensor-state-hint').hidden = !fieldChecks.some(c=>metrics[c.value][3]);
     updateSave();
   }
   function updateSave() {
@@ -1272,7 +1300,7 @@
         select.value = '';
         $('weather-name').value = '';
         drawFields();
-        toast('Station no longer available. Wait for a new report and reopen this tab.',true);
+        toast('Sensor no longer available. Wait for a new report and reopen this tab.',true);
       } else if (current) pick(...current);
       else {
         let alias = 'outdoor';
@@ -1285,8 +1313,8 @@
   }
   function renderTokenStatus() {
     $('weather-key-status').textContent = !sharing.available ? 'Sharing unavailable in demo mode or when settings could not be read.' :
-      sharing.has_token ? 'Read-only token active. Keep it when adding stations or changing readings.' :
-      'Follow the HACS guide below. Create a read-only token when Home Assistant asks for it. It appears only once.';
+      sharing.has_token ? 'Read-only sensor token active. Keep it when adding sensors or changing readings.' :
+      'Follow the HACS guide below. Create a read-only sensor token when Home Assistant asks for it. It appears only once.';
     $('weather-create').disabled = !sharing.available;
     $('weather-create').textContent = sharing.has_token ? 'Replace token' : 'Create read-only token';
     $('weather-revoke').hidden = !sharing.has_token;
@@ -1294,7 +1322,8 @@
   }
   function weatherYAML() {
     const lines = ['rest:', '  - resource: ' + JSON.stringify(window.location.origin + '/api/weather'),
-      '    scan_interval: 30','    timeout: 5','    headers:', '      Authorization: !secret rf433_weather_auth', '    sensor:'];
+      '    scan_interval: 30','    timeout: 5','    headers:', '      Authorization: !secret rf433_weather_auth'];
+    const numeric = [], binary = [];
     for (const [alias, station] of Object.entries(sharing.stations)) {
       if (!/^[a-z][a-z0-9_]{0,30}$/.test(alias)) continue;
       for (const field of station.fields) {
@@ -1303,15 +1332,18 @@
         const obj = "value_json.get('" + alias + "', {})";
         const value = obj + ".get('" + field + "')";
         const expression = field === 'battery_ok' ? "('OK' if " + value + " else 'Low')" : value;
-        lines.push('      - name: ' + JSON.stringify('RF ' + alias + ' ' + title),
+        const target = metrics[field][3] ? binary : numeric;
+        target.push('      - name: ' + JSON.stringify('RF ' + alias + ' ' + title),
           '        unique_id: rf433_weather_' + alias + '_' + field.toLowerCase());
-        if (cls) lines.push('        device_class: ' + cls);
-        if (unit) lines.push('        unit_of_measurement: ' + JSON.stringify(unit));
-        if (field !== 'battery_ok' && field !== 'wind_dir_deg') lines.push('        state_class: ' + (field === 'rain_mm' ? 'total_increasing' : 'measurement'));
-        lines.push('        availability: "{{ value_json is defined and value_json is mapping and not ' + obj + ".get('stale', true) and " + value + ' is not none }}"',
+        if (cls) target.push('        device_class: ' + cls);
+        if (unit) target.push('        unit_of_measurement: ' + JSON.stringify(unit));
+        if (target === numeric && field !== 'battery_ok' && field !== 'wind_dir_deg') target.push('        state_class: ' + (['rain_mm','energy_kWh'].includes(field) ? 'total_increasing' : 'measurement'));
+        target.push('        availability: "{{ value_json is defined and value_json is mapping and not ' + obj + ".get('stale', true) and " + value + ' is not none }}"',
           '        value_template: "{{ ' + expression + ' if value_json is defined and value_json is mapping else none }}"');
       }
     }
+    if (numeric.length) lines.push('    sensor:',...numeric);
+    if (binary.length) lines.push('    binary_sensor:',...binary);
     return lines.join('\n') + '\n';
   }
   function openSensorPage(page, requestedKey = '') {
@@ -1331,6 +1363,7 @@
     if (!/^[a-z][a-z0-9_]{0,30}$/.test(alias)) throw Error('Start with a lowercase letter. Use up to 31 lowercase letters, digits or underscores.');
     const key = $('weather-station').value;
     const fields = fieldChecks.filter(c=>c.checked).map(c=>c.value);
+    if (fields.length > 20) throw Error('Select up to 20 readings per export. Use another export name for more.');
     const old = Object.hasOwn(sharing.stations || {},alias) && sharing.stations[alias];
     const generation = sensorGeneration;
     if (old && old.key !== key && !await ask('Replace ' + alias + '?','Switch from ' + old.key + ' to ' + key + ' while retaining entity names.', 'Replace')) return;
@@ -1348,23 +1381,29 @@
   bindAction('weather-copy',async()=>{
     if (!$('weather-token').value) return;
     await copyText($('weather-token').value);
-    toast('Weather token copied. Paste it into Home Assistant and keep it private.');
+    toast('Sensor token copied. Paste it into Home Assistant and keep it private.');
+  });
+  bindAction('sensor-yaml-secret',async()=>{
+    const key = $('weather-token').value;
+    if (!key) return;
+    await copyText('rf433_weather_auth: "Bearer ' + key + '"');
+    toast('Private YAML line copied. Paste it into secrets.yaml.');
   });
   bindAction('weather-hide',clearSecret);
   bindAction('weather-create',async()=>{
     const generation = sensorGeneration;
-    if (sharing.has_token && !await ask('Replace token?','The current weather token will immediately stop working.', 'Replace')) return;
+    if (sharing.has_token && !await ask('Replace token?','The current sensor token will immediately stop working.', 'Replace')) return;
     if (generation !== sensorGeneration || !token) return;
     const result = await api('/weather/token','POST',{});
     if (generation !== sensorGeneration || !token) return;
     sharing.has_token = true;
     renderTokenStatus();
-    $('weather-token').value = 'rf433_weather_auth: "Bearer ' + result.token + '"';
+    $('weather-token').value = result.token;
     $('weather-secret').hidden = false;
   });
   bindAction('weather-revoke',async()=>{
     const generation = sensorGeneration;
-    if (!await ask('Revoke weather token?', 'Home Assistant will lose access to the selected readings.', 'Revoke')) return;
+    if (!await ask('Revoke sensor token?', 'Home Assistant will lose access to the selected readings.', 'Revoke')) return;
     if (generation !== sensorGeneration || !token) return;
     await api('/weather/token','DELETE');
     if (generation !== sensorGeneration) return;
@@ -1372,7 +1411,7 @@
   });
   bindAction('weather-download',()=>{
     const url = URL.createObjectURL(new Blob([weatherYAML()], {type:'text/yaml'}));
-    const link = node('a'); link.href = url; link.download = 'rf433-weather.yaml';
+    const link = node('a'); link.href = url; link.download = 'rf433-sensors.yaml';
     link.click(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
   });
 
@@ -1386,15 +1425,23 @@
         const {devices,stations} = await api('/discovery');
         if (generation !== sensorGeneration || !token) return;
         drawInventory(devices,stations);
-        status.textContent = devices.length + ' signal groups in the last 24 hours. One transmission can match several decoders. Only weather sensors can be shared here.';
+        status.textContent = devices.length + ' signal groups in the last 24 hours. One transmission can match several decoders. Only decoded sensors with supported readings can be shared.';
         return;
       }
       const [data, prefs] = await Promise.all([api('/sensors?history=1'), sensorPage === 'sharing' ? api('/discovery') : null]);
       if (generation !== sensorGeneration || !token) return;
+      // The manager validates and normalizes extended fields before sharing.
+      for (const sensor of Object.values(data)) {
+        for (const point of [sensor,...(sensor.history || [])]) {
+          for (const [field,value] of Object.entries(point.measurements || {})) {
+            if (Object.hasOwn(metrics,field)) point[field] = value;
+          }
+        }
+      }
       if (prefs) {
         drawSharing(data,prefs,requestedKey);
         $('weather-share').hidden = false;
-        status.textContent = 'Share selected readings with Home Assistant. Reopen this tab to list new stations. Pulse estimates stay local.';
+        status.textContent = 'Share selected readings with Home Assistant. Reopen this tab to list new sensors. Pulse estimates stay local.';
         if (requestedKey) $('weather-station').focus();
         return;
       }

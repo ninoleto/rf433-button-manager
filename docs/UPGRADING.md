@@ -144,19 +144,19 @@ cannot start, use the stopped-state recovery procedure above instead. A logical
 import deliberately disables actions. Verify enabled flags and test an existing
 button after either route. These instructions assume the managed systemd setup.
 
-## Trial from 0.5.0-dev.2
+## Trial from 0.5.0-dev.3
 
 Keep the previous verified package folder and a private configuration export.
-Save the GitHub Actions download as `rf433-sensors-dev3.zip` so it cannot
+Save the GitHub Actions download as `rf433-sensors-dev4.zip` so it cannot
 replace a prior download. In the download directory, run the following
 as the normal Linux user. Leave the service running.
 
 ```bash
-trial=$(mktemp -d "$HOME/rf433-dev3.XXXXXX") &&
-unzip -q rf433-sensors-dev3.zip -d "$trial" &&
+trial=$(mktemp -d "$HOME/rf433-dev4.XXXXXX") &&
+unzip -q rf433-sensors-dev4.zip -d "$trial" &&
 cd "$trial" &&
-sha256sum -c rf433-button-manager-0.5.0-dev.3-linux-amd64.zip.sha256 &&
-unzip -q rf433-button-manager-0.5.0-dev.3-linux-amd64.zip &&
+sha256sum -c rf433-button-manager-0.5.0-dev.4-linux-amd64.zip.sha256 &&
+unzip -q rf433-button-manager-0.5.0-dev.4-linux-amd64.zip &&
 cd rf433-button-manager &&
 sha256sum --quiet -c SHA256SUMS &&
 ./bin/rf433-button-manager --version &&
@@ -168,8 +168,8 @@ Check the proposed versions. After **Dry run complete**, use
 Keep the printed recovery directory. Wait for **Update verified**, refresh
 the UI, check your saved buttons and test a familiar physical action.
 
-To return from a healthy trial to dev.2, enter the previously verified dev.2
+To return from a healthy trial to dev.3, enter the previously verified dev.3
 package folder, verify SHA256SUMS and the binary version again, and run its
-updater first without and then with --apply. Both versions read the same weather selections and token.
+updater first without and then with --apply. Both versions read the same sensor selections and token.
 The HACS integration and its configuration can stay in place. For a service that cannot start use the stopped-state instructions
 above. Keep all snapshots private.

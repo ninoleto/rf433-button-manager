@@ -59,7 +59,7 @@ def check(stable, candidate):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         with demo(stable, root) as api:
-            assert api('state')['version'] in ('0.4.0', '0.5.0-dev.1', '0.5.0-dev.2')
+            assert api('state')['version'] in ('0.4.0', '0.5.0-dev.1', '0.5.0-dev.2', '0.5.0-dev.3')
             api('remotes', 'POST', {'name': 'Synthetic', 'columns': 3, 'button_count': 9})
             cfg = api('backup')
             for i, button in enumerate(cfg['remotes'][0]['buttons']):

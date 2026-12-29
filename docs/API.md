@@ -487,9 +487,9 @@ management-only and adds estimates and a history array of timestamped
 measurements. The separately provisioned read-only credential authorizes only
 the queryless GET. See [Sensors](SENSORS.md) for limits and HA setup.
 
-## 0.5.0-dev.2 discovery and sharing
+## 0.5.0-dev.4 discovery and sensor sharing
 
-- Management GET /api/sensors?history=1 includes supported environmental
+- Management GET /api/sensors?history=1 includes supported sensor
   readings and provisional pulse estimates. Numeric fields are optional.
   Queryless GET /api/sensors retains the dev.1 Nexus-only contract.
 - Management GET /api/discovery returns devices, stations, has_token and
@@ -501,9 +501,19 @@ the queryless GET. See [Sensors](SENSORS.md) for limits and HA setup.
   to /api/weather/stations/outdoor. DELETE the same path to remove a selection.
 - Management POST /api/weather/token issues a new random read-only key once
   and invalidates the previous one. DELETE /api/weather/token revokes it.
-- GET /api/weather accepts the manager or the dedicated weather bearer key.
+- GET /api/weather accepts the manager or the dedicated read-only sensor key.
   The latter cannot access query strings, other routes or other methods.
   The result contains named exports with only selected available measurements,
   time and stale status. Example
   `{"outdoor":{"stale":true}}`. Fresh readings include an RFC3339 at field.
   With no exports the result is an empty object. See [Sensors](SENSORS.md).
+
+Additional numeric and binary values on the management snapshot live under
+`measurements` on the sensor and its history points. The existing read-only
+`/api/weather` response flattens only selected fields alongside the original
+measurements, preserving previous clients. Binary values are JSON booleans.
+The management API and dashboard retain the 20-field limit per export for
+backward compatibility. The text-ID form of a series key is
+`<model>-s:<id>-<channel>`. Use the key returned by discovery verbatim.
+The dedicated token, routes, on-disk settings and YAML secret name remain
+compatible with dev.2 and dev.3. See [Sensor support](SENSORS.md).

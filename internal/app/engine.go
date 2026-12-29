@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const Version = "0.5.0-dev.3"
+const Version = "0.5.0-dev.4"
 
 type App struct {
 	weather                             weatherSettings
@@ -587,7 +587,7 @@ func (a *App) Receive(raw []byte) {
 			a.observeSensorLocked(v)
 		}
 		if weather || envelope.Model == "Emax-EM3551H" || envelope.Model == "Nexus-T" || envelope.Model == "Nexus-TH" {
-			a.eventLocked("rf", "Environmental transmission", "", append(json.RawMessage{}, raw...), receiver.ParseSignalLevels(raw))
+			a.eventLocked("rf", "Sensor transmission", "", append(json.RawMessage{}, raw...), receiver.ParseSignalLevels(raw))
 			a.recordDecisionLocked(report, "environmental_report", "", false)
 			return
 		}
