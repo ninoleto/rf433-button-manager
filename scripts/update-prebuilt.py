@@ -195,6 +195,8 @@ class Update:
         if before.get('demo') or before.get('storage_error'):
             raise RuntimeError('Existing application reports demo mode or storage failure')
         self.config = stable(self.api.get('/api/backup'))
+        if {b["id"]: b["enabled"] for r in self.config["remotes"] for b in r["buttons"]} != self.original_flags:
+            raise RuntimeError("Button list changed during preflight; retry the dry run")
         self.was_connected = before['receiver']['state'] == 'connected'
         for directory in self.proc.glob('[0-9]*'):
             try:
@@ -349,13 +351,25 @@ class Update:
         self.snapshot = self.backups / stamp
         self.snapshot.mkdir(mode=0o700)
         (self.snapshot / 'enabled-flags.json').write_text(json.dumps(self.original_flags))
+        # Keep a separate, original export with enabled flags BEFORE any PUT.
+        # The stopped-state snapshot below deliberately contains paused actions.
+        original = self.api.get('/api/backup')
+        if stable(original) != self.config:
+            raise RuntimeError('Configuration changed after preflight; retry the dry run')
+        (self.snapshot / 'before-update.json').write_text(json.dumps(original) + '\n')
+        print('Private recovery directory: ' + str(self.snapshot), flush=True)
         complete = False
-        actions_changed = False
-        if any(self.original_flags.values()):
+        actions_changed = any(self.original_flags.values())
+        if actions_changed:
+            expected = stable(original)
+            for remote in expected['remotes']:
+                for button in remote['buttons']:
+                    button['enabled'] = False
             try:
                 self.api.actions({})
-                actions_changed = True
-                self.config = stable(self.api.get('/api/backup'))
+                if stable(self.api.get('/api/backup')) != expected:
+                    raise RuntimeError('Pausing actions changed the saved configuration; update cancelled')
+                self.config = expected
             except BaseException:
                 self.api.actions(self.original_flags)
                 raise
@@ -374,6 +388,12 @@ class Update:
             self.await_live(self.manifest['version'])
             run('systemctl', 'restart', self.service_name)
             final = self.verify()
+            if actions_changed:
+                self.api.actions(self.original_flags)
+            if stable(self.api.get('/api/backup')) != stable(original):
+                raise RuntimeError('Saved configuration differs after action restoration')
+            if stable(self.api.get('/api/state'))['remotes'] != stable(original)['remotes']:
+                raise RuntimeError('Live buttons differ from the original configuration')
         except BaseException:
             if complete:
                 try:
@@ -394,14 +414,11 @@ class Update:
                 try:
                     self.api.wait_ready()
                     self.api.actions(self.original_flags)
+                    if stable(self.api.get('/api/backup')) != stable(original):
+                        raise RuntimeError('Configuration differs after rollback')
                 except Exception:
-                    print('Rollback retained disabled actions. Original flags are saved privately in ' + str(self.snapshot / 'enabled-flags.json'), flush=True)
+                    print('Review rollback before using buttons. Original flags are saved privately in ' + str(self.snapshot / 'enabled-flags.json'), flush=True)
             raise
-        if actions_changed:
-            self.api.actions(self.original_flags)
-            check = self.api.get('/api/state')
-            if {b['id']: b['enabled'] for r in check['remotes'] for b in r['buttons']} != self.original_flags:
-                raise RuntimeError('Update is healthy but enabled-flag restoration needs review; private snapshot retained')
         report = {'version': final['version'], 'commit': self.manifest['commit'],
                   'gui_url': self.api.base, 'live_version_verified': True,
                   'stable_seconds': 20, 'authentication_enforced': True,

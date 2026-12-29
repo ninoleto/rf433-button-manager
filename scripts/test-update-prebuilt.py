@@ -84,6 +84,56 @@ class UpdateTests(unittest.TestCase):
             return '123'
         return 'active'
 
+    def configured_pair(self):
+        u = self.update
+        u.api.remotes = [{'id': 'fixture', 'buttons': [
+            {'id': name, 'enabled': enabled, 'signature': 'synthetic-' + name,
+             'decoder_profile_id': 'example', 'identity_fields': ['codes'],
+             'debounce_ms': 700, 'webhook': {'url': 'https://example.invalid/' + name,
+             'method': 'POST', 'headers': {'Test': 'synthetic'}}}
+            for name, enabled in [('one', True), ('two', False)]]}]
+        u.original_flags = {'one': True, 'two': False}
+        u.config = updater.stable(u.api.get('/api/backup'))
+        return copy.deepcopy(u.api.remotes)
+
+    def test_no_relearning_or_reenable_on_update(self):
+        u = self.update
+        before = self.configured_pair()
+        with patch.object(updater, 'run', self.host_command), patch.object(updater.time, 'sleep'):
+            u.apply()
+        self.assertEqual(u.api.remotes, before)
+        self.assertEqual(json.loads((u.snapshot / 'before-update.json').read_text())['remotes'], before)
+        self.assertEqual(json.loads((u.snapshot / 'enabled-flags.json').read_text()), u.original_flags)
+        self.assertEqual(u.snapshot.stat().st_mode & 0o777, 0o700)
+
+    def test_failed_flag_restore_rolls_back_without_losing_buttons(self):
+        u = self.update
+        before = self.configured_pair()
+        (u.state / 'manager.db-wal').write_bytes(b'old WAL')
+        def interrupted(flags):
+            if flags and u.installed.read_bytes() == b'new binary':
+                (u.state / 'manager.db').write_bytes(b'changed database')
+                (u.state / 'manager.db-wal').write_bytes(b'changed WAL')
+                return  # Simulate an update that silently failed to re-enable a button.
+            FakeAPI.actions(u.api, flags)
+        with patch.object(updater, 'run', self.host_command), patch.object(updater.time, 'sleep'), patch.object(u.api, 'actions', interrupted):
+            with self.assertRaisesRegex(RuntimeError, 'after action restoration'):
+                u.apply()
+        self.assertEqual(u.api.remotes, before)
+        self.assertEqual(u.installed.read_bytes(), b'old binary')
+        self.assertEqual((u.state / 'manager.db').read_bytes(), b'old database')
+        self.assertEqual((u.state / 'manager.db-wal').read_bytes(), b'old WAL')
+        self.assertEqual((u.snapshot / 'failed-state/manager.db-wal').read_bytes(), b'changed WAL')
+
+    def test_concurrent_edit_aborts_before_disable(self):
+        u = self.update
+        self.configured_pair()
+        u.api.remotes[0]['buttons'][0]['signature'] = 'edited'
+        with patch.object(updater, 'run', self.host_command), self.assertRaisesRegex(RuntimeError, 'after preflight'):
+            u.apply()
+        self.assertFalse(self.commands)
+        self.assertTrue(u.api.remotes[0]['buttons'][0]['enabled'])
+
     def test_apply_deploys_actual_binary_and_checks_live_version(self):
         u = self.update
         with patch.object(updater, 'run', self.host_command), patch.object(updater.time, 'sleep'):

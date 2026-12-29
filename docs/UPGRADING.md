@@ -120,3 +120,26 @@ Do not run these recovery operations against a live SQLite directory or mix file
 from different snapshots. Version 0.4.0 is a regular release. Its migration and
 rollback simulations do not establish recovery on every physical host; the
 remaining hardware checks are recorded in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
+
+## 0.5.0 development builds and return to 0.4.0
+
+Keep the original verified 0.4.0 ZIP, its checksum and a private **Settings →
+Download backup** export off the server before a trial. Never post this export
+or the recovery directory. The updater now also writes the complete logical
+configuration to `before-update.json` in the private recovery directory before
+pausing actions. The stopped snapshot remains authoritative for database,
+token and network recovery. A preflight conflict may leave an incomplete
+directory. Only use a complete, verified snapshot for manual recovery.
+
+Leave all editors closed during deployment. A change to a mapping, profile,
+destination, button setting or enabled flag during final verification now
+fails the update inside the automatic rollback window. Only live reception
+timestamps are excluded from button comparisons. Check the printed diagnostics
+if recovery itself fails. Never relearn buttons in response to a failed update.
+
+For a healthy schema-2 trial, return to 0.4.0 by using the verified **original
+0.4.0 package** and the dry-run then apply steps above. This retains current
+buttons and makes a second snapshot. Do not run a fresh install. If the trial
+cannot start, use the stopped-state recovery procedure above instead. A logical
+import deliberately disables actions. Verify enabled flags and test an existing
+button after either route. These instructions assume the managed systemd setup.
