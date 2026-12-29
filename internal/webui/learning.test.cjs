@@ -540,3 +540,21 @@ test('weather view recognizes calm wind and missing data, with sharing off by de
   assert.equal(h.el('weather-download').disabled,true);
   assert.ok(h.calls.every(c=>c.method==='GET'));
 });
+
+test('discovery preselects a second station without overwriting shared aliases or writing data',async()=>{
+  const h=await harness();
+  const at=new Date().toISOString();
+  const key='Synthetic-3-1';
+  const stations={outdoor:{key:'Synthetic-1-1',fields:['humidity']},station_2:{key:'Synthetic-2-1',fields:['humidity']}};
+  const devices=[{model:'Synthetic',id:'3',sensor:key,reports:1,first:at,last:at}];
+  const sensorFixture=Object.fromEntries(['Synthetic-1-1','Synthetic-2-1',key].map(k=>[k,{source:'rtl_433',humidity:80,at,count:1}]));
+  h.set({sensorFixture,inventoryFixture:{stations,devices,available:true,has_token:true}});
+  await h.el('view-sensors').click(); await h.flush();
+  await h.el('sensor-discover').click(); await h.flush();
+  await h.el('sensor-inventory').children[0].children.at(-1).click(); await h.flush();
+  assert.equal(h.el('weather-station').value,key);
+  assert.equal(h.el('weather-name').value,'station_3');
+  assert.equal(h.el('weather-save').disabled,true);
+  assert.equal(h.el('weather-create').textContent,'Replace token');
+  assert.ok(h.calls.every(c=>c.method==='GET'));
+});

@@ -1,7 +1,7 @@
 # RF433 Button Manager: coding-agent guide
 
 The public project name is **RF433 Button Manager**. This branch develops
-`0.5.0-dev.2` from 0.4.0. Keep sensor history outside Config and SQLite.
+`0.5.0-dev.3` from 0.4.0. Keep sensor history outside Config and SQLite.
 See [Sensors](docs/SENSORS.md) and test the version round trip before deployment.
 For 0.4.0, the maintainer chose a
 regular release after testing the equipment available to him. This does not mark

@@ -1,7 +1,7 @@
-# Sensors and Home Assistant · 0.5.0-dev.2
+# Sensors and Home Assistant · 0.5.0-dev.3
 
 This is a development build. Keep your previous ZIP, its checksum and a private
-button configuration export. See [trial and rollback](UPGRADING.md#trial-from-050-dev1).
+button configuration export. See [trial and rollback](UPGRADING.md#trial-from-050-dev2).
 The button database still uses schema 2. Sensor discovery requires no new
 receiver process and no changes to learned codes or decoder settings.
 
@@ -48,7 +48,43 @@ state is inferred without a battery flag. Valid IDs must be unsigned integers
 within 32 bits for Readings. Unsupported reports can still appear in Discovery
 or Activity. Treat measurements as unverified, especially for safety decisions.
 
-## Select readings for a hallway display
+## Install with HACS
+
+Use Home Assistant 2026.12 or later with [HACS installed](https://www.hacs.xyz/docs/use/download/download/).
+The RF433 dashboard has a step-by-step guide just below **Download Home Assistant YAML**.
+You can skip that download for HACS.
+
+1. In **RF433 → Sensors → Discovery**, select **Set up in Home Assistant**
+   on a weather sensor. Choose readings and **Save selection**. You can
+   also do this from **Sensors → Home Assistant**. The first export defaults
+   to `outdoor`. Give each additional station a unique name, such as `nexus`.
+2. In **Home Assistant → HACS → Browse → Add from link**, paste
+   `https://github.com/ninoleto/rf433-button-manager` and click **Add**.
+   The dashboard's **Copy GitHub link** button copies exactly that URL.
+   Older versions use **HACS → ⋮ → Custom repositories → Integration**.
+3. Download **RF433 Button Manager** in HACS. Select the integration release
+   **v0.4.1**. Restart Home Assistant if prompted.
+4. Open **Settings → Devices & services → Add integration** in Home Assistant,
+   search for **RF433 Button Manager**, and select it. A local manager is
+   detected on the same host with host networking. For remote HTTPS and
+   certificate setup, see the [connection guide](https://github.com/ninoleto/rf433-button-manager/blob/v0.4.1/docs/HOME_ASSISTANT.md).
+5. In **RF433 → Sensors → Home Assistant**, click **Create read-only token**,
+   then **Copy token**. Paste the entire line into the weather token field in
+   Home Assistant, submit, then choose **Hide and clear** in RF433. Keep the
+   line private. Replacing a token immediately invalidates the old one.
+6. On the integration's device page, open **RF Outdoor** for the `outdoor`
+   export. Check **Receiving reports** and **Last report**. For additional
+   sensors, repeat step 1 with a different export name. Home Assistant picks
+   up changes on its next poll (default 30 seconds). Reuse your current token.
+
+Discovery lists decoder matches. A single transmission can match several
+decoders. A protocol name alone cannot identify a device or confirm an alarm.
+Only supported environmental readings can be shared. Discovery shortcuts
+prepare a selection for review and never save it automatically.
+
+## Alternative manual REST setup
+
+Use only one method to avoid duplicate entities.
 
 1. On the RF433 dashboard open **Sensors → Home Assistant**. Choose a decoded
    station. Reopen this view to refresh the list after new reports arrive.

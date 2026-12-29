@@ -1181,18 +1181,33 @@
     $('sensor-inventory').hidden = true;
     $('sensor-list').hidden = false;
   }
-  function drawInventory(devices) {
+  function drawInventory(devices, stations) {
     const fragment = document.createDocumentFragment();
     for (const d of [...devices].sort((a,b) => b.last.localeCompare(a.last))) {
       const item = node('article','sensor-card');
       const line = node('div','sensor-line');
-      line.append(node('h2','', d.model), node('span','sensor-source',d.sensor ? 'Sensor' : d.id ? 'Decoded device' : 'Protocol group'));
+      line.append(node('h2','', d.model), node('span','sensor-source',d.sensor ? 'Weather sensor' : d.id ? 'Decoder match' : 'Protocol group'));
       const labels = [d.id ? 'ID ' + d.id : 'No device ID', d.channel ? 'Channel ' + d.channel : '', d.reports + (d.reports === 1 ? ' report' : ' reports')];
       const elapsed = (Date.parse(d.last) - Date.parse(d.first)) / 1000;
       if (elapsed > 0 && d.reports > 1) labels.push('Mean interval ' + (elapsed / (d.reports-1)).toFixed(1) + ' s');
       if (Number.isFinite(d.levels?.rssi_dbfs)) labels.push(d.levels.rssi_dbfs.toFixed(1) + ' dBFS');
       item.append(line, node('p','hint',labels.filter(Boolean).join(' · ')),
         node('p','hint','First ' + fmtTime(d.first) + ' · Last ' + fmtTime(d.last)));
+      if (d.sensor) {
+        const aliases = Object.keys(stations || {}).filter(name=>stations[name].key === d.sensor);
+        if (aliases.length) item.append(node('p','hint','Shared as ' + aliases.join(', ')));
+        const share = node('button','secondary compact',aliases.length ? 'Edit sharing' : 'Set up in Home Assistant');
+        share.type = 'button';
+        share.addEventListener('click',()=>openSensorPage('sharing',d.sensor));
+        item.append(share);
+      } else {
+        let reason = 'No supported weather readings. See Activity for decoded data.';
+        if (/^RFB-(PCM|PWM|PPM)-/.test(d.model)) reason = 'Learned decoder profile. Multiple buttons can match this pattern.';
+        if (d.model === 'Schrader') reason = 'Possible tire pressure sensor. The weather integration does not support tire data.';
+        if (d.model === 'Akhan-100F14') reason = 'Possible key fob signal. This match alone cannot identify a remote.';
+        if (d.model === 'Smoke-GS558') reason = 'Possible smoke detector protocol. This match does not confirm an alarm.';
+        item.append(node('p','hint',reason),node('p','inventory-local','Discovery only · No weather export'));
+      }
       fragment.append(item);
     }
     $('sensor-inventory').replaceChildren(fragment);
@@ -1217,7 +1232,7 @@
   function updateSave() {
     $('weather-save').disabled = !sharing.available || !fieldChecks.some(c=>c.checked);
   }
-  function drawSharing(data, prefs) {
+  function drawSharing(data, prefs, requestedKey = '', savedName = '') {
     weatherData = data; sharing = prefs;
     const saved = Object.entries(prefs.stations || {});
     const keys = Object.keys(data).filter(k=>data[k].source === 'rtl_433');
@@ -1250,14 +1265,28 @@
       });
       row.append(edit,remove); $('weather-saved').append(row);
     }
-    if (saved.length) pick(...(saved.find(([n])=>n==='outdoor') || saved[0]));
+    if (savedName) pick(savedName, prefs.stations[savedName]);
+    else if (requestedKey) {
+      const current = saved.find(([,s])=>s.key===requestedKey);
+      if (!keys.includes(requestedKey)) {
+        select.value = '';
+        $('weather-name').value = '';
+        drawFields();
+        toast('Station no longer available. Wait for a new report and reopen this tab.',true);
+      } else if (current) pick(...current);
+      else {
+        let alias = 'outdoor';
+        for (let i=2; Object.hasOwn(prefs.stations || {},alias); i++) alias = 'station_' + i;
+        pick(alias,{key:requestedKey,fields:[]});
+      }
+    } else if (saved.length) pick(...(saved.find(([n])=>n==='outdoor') || saved[0]));
     else { $('weather-name').value='outdoor'; select.value = keys[0] || ''; drawFields(); }
     renderTokenStatus();
   }
   function renderTokenStatus() {
     $('weather-key-status').textContent = !sharing.available ? 'Sharing unavailable in demo mode or when settings could not be read.' :
-      sharing.has_token ? 'Read-only token active. Keep the token in Home Assistant secrets.yaml.' :
-      'Create a separate read-only token for Home Assistant. The token will appear once.';
+      sharing.has_token ? 'Read-only token active. Keep it when adding stations or changing readings.' :
+      'Follow the HACS guide below. Create a read-only token when Home Assistant asks for it. It appears only once.';
     $('weather-create').disabled = !sharing.available;
     $('weather-create').textContent = sharing.has_token ? 'Replace token' : 'Create read-only token';
     $('weather-revoke').hidden = !sharing.has_token;
@@ -1285,7 +1314,7 @@
     }
     return lines.join('\n') + '\n';
   }
-  function openSensorPage(page) {
+  function openSensorPage(page, requestedKey = '') {
     sensorGeneration++; clearTimeout(sensorTimer); sensorsBusy = false; sensorKey = '';
     clearWeather();
     sensorPage = page;
@@ -1293,7 +1322,7 @@
     $('sensor-list').hidden = page !== 'readings';
     $('sensor-inventory').hidden = page !== 'discover';
     $('sensor-status').textContent = 'Loading…';
-    loadSensors();
+    loadSensors(requestedKey);
   }
   for (const id of ['readings','discover','sharing']) bindAction('sensor-' + id, () => openSensorPage(id));
   $('weather-station').addEventListener('change', () => drawFields());
@@ -1309,8 +1338,17 @@
     await api('/weather/stations/' + alias,'PUT',{key,fields});
     if (generation !== sensorGeneration || !token) return;
     sharing.stations[alias] = {key,fields};
-    drawSharing(weatherData,sharing);
-    toast('Saved ' + alias + '. Download the YAML to add these entities in Home Assistant.');
+    drawSharing(weatherData,sharing,'',alias);
+    toast('Saved ' + alias + '. ' + (sharing.has_token ? 'Connected HACS integrations update automatically.' : 'Follow the HACS guide to connect Home Assistant.'));
+  });
+  bindAction('hacs-copy',async()=>{
+    await copyText($('hacs-repo').textContent);
+    toast('GitHub link copied. Paste it into HACS → Add from link.');
+  });
+  bindAction('weather-copy',async()=>{
+    if (!$('weather-token').value) return;
+    await copyText($('weather-token').value);
+    toast('Weather token copied. Paste it into Home Assistant and keep it private.');
   });
   bindAction('weather-hide',clearSecret);
   bindAction('weather-create',async()=>{
@@ -1338,25 +1376,26 @@
     link.click(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
   });
 
-  async function loadSensors() {
+  async function loadSensors(requestedKey = '') {
     if (!token || activeView !== 'sensors' || sensorsBusy) return;
     const generation = sensorGeneration;
     sensorsBusy = true;
     const list = $('sensor-list'), status = $('sensor-status');
     try {
       if (sensorPage === 'discover') {
-        const {devices} = await api('/discovery');
+        const {devices,stations} = await api('/discovery');
         if (generation !== sensorGeneration || !token) return;
-        drawInventory(devices);
-        status.textContent = devices.length + ' decoded groups in the last 24 hours. Reports without a device ID are grouped by protocol and channel.';
+        drawInventory(devices,stations);
+        status.textContent = devices.length + ' signal groups in the last 24 hours. One transmission can match several decoders. Only weather sensors can be shared here.';
         return;
       }
       const [data, prefs] = await Promise.all([api('/sensors?history=1'), sensorPage === 'sharing' ? api('/discovery') : null]);
       if (generation !== sensorGeneration || !token) return;
       if (prefs) {
-        drawSharing(data,prefs);
+        drawSharing(data,prefs,requestedKey);
         $('weather-share').hidden = false;
-        status.textContent = 'Read-only REST feed · Refresh this tab to list new stations. Pulse estimates are always local.';
+        status.textContent = 'Share selected readings with Home Assistant. Reopen this tab to list new stations. Pulse estimates stay local.';
+        if (requestedKey) $('weather-station').focus();
         return;
       }
       const entries = Object.entries(data);

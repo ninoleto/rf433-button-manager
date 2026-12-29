@@ -68,10 +68,11 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await page.unroute('**/api/sensors?history=1',route);
     assert.equal(await page.locator('#sensor-list .sensor-card').count(),0);
   });
-  await check('discover Emax, select readings, download YAML and clear the token on navigation', async () => {
+  await check('discovery, HACS setup, clipboard isolation and optional YAML', async () => {
     const key='Emax-EM3551H-1234-4', now=new Date().toISOString();
     const weather={source:'rtl_433', at:now, count:5, temperature_C:9.8, humidity:80, wind_avg_km_h:0, wind_max_km_h:3.6, wind_dir_deg:86, rain_mm:15.8};
-    const devices=[{model:'Emax-EM3551H',id:'1234',channel:'4',reports:5,first:now,last:now,sensor:key}];
+    const devices=[{model:'Emax-EM3551H',id:'1234',channel:'4',reports:5,first:now,last:now,sensor:key},
+      {model:'Smoke-GS558',id:'1',reports:1,first:now,last:now}];
     const stations={};
     const feed = r=>r.fulfill({json:{[key]:weather}});
     const inventory = r=>r.fulfill({json:{devices,stations,available:true,has_token:false}});
@@ -83,10 +84,19 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await visible(page.locator('#sensor-list .sensor-card').first());
     assert.match(await page.locator('#sensor-list').innerText(),/86° E/);
     await page.locator('#sensor-discover').click();
-    await visible(page.locator('#sensor-inventory article'));
+    await visible(page.locator('#sensor-inventory article').first());
     assert.match(await page.locator('#sensor-inventory').innerText(),/Channel 4/);
-    await page.locator('#sensor-sharing').click();
+    assert.match(await page.locator('#sensor-inventory').innerText(),/does not confirm an alarm/);
+    assert.equal(await page.locator('#sensor-inventory button').count(),1);
+    await page.locator('#sensor-inventory button').click();
     await visible(page.locator('#weather-fields input').first());
+    assert.equal(await page.locator('#weather-station').inputValue(),key);
+    assert.equal(await page.locator('#weather-save').isDisabled(),true);
+    await visible(page.locator('#weather-download + #hacs-guide'));
+    await context.grantPermissions(['clipboard-write','clipboard-read'],{origin:base});
+    await page.locator('#hacs-copy').click();
+    await page.waitForFunction(async()=>await navigator.clipboard.readText()==='https://github.com/ninoleto/rf433-button-manager');
+    for (const summary of await page.locator('#hacs-guide summary').all()) await summary.click();
     for(const width of [1440,390,320]) {
       await page.setViewportSize({width,height:820});
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#main-content,#weather-share,.weather-share .sensor-card')].every(e=>e.scrollWidth<=e.clientWidth+2)));
@@ -98,6 +108,10 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     assert.deepEqual(stations.outdoor,{key,fields:['temperature_C']});
     await page.locator('#weather-create').click();
     await visible(page.locator('#weather-token'));
+    await page.locator('#weather-copy').click();
+    await page.waitForFunction(async()=>await navigator.clipboard.readText()==='rf433_weather_auth: "Bearer synthetic-weather-test"');
+    assert.doesNotMatch(await page.locator('#hacs-guide').innerText(),/synthetic-weather-test/);
+    await context.clearPermissions();
     const pending=page.waitForEvent('download');
     await page.locator('#weather-download').click();
     const download=await pending;

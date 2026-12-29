@@ -322,3 +322,20 @@ label.appearance-switch{display:flex;align-items:center;gap:20px;min-height:64px
 .weather-row{justify-content:space-between;border-top:1px solid var(--border);padding-top:12px}
 .weather-row button:first-child{text-align:left;color:var(--accent)}
 #weather-token{font-family:monospace;font-size:13px;overflow-wrap:anywhere}
+#sensor-inventory button{max-width:100%;margin-top:16px;white-space:normal}
+.inventory-local{font-size:12px;color:var(--muted);margin:16px 0 0;border-top:1px solid var(--border);padding-top:12px}
+#weather-secret button{margin-top:8px}
+#hacs-guide{border-top:1px solid var(--border);margin-top:20px;padding-top:20px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#hacs-guide h3{font-size:18px}
+#hacs-guide a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#hacs-guide p{margin:5px 0 0;color:var(--text);line-height:inherit;font-size:inherit}
+#hacs-guide ol{counter-reset:guide;padding:0;margin:20px 0;list-style:none}
+#hacs-guide li{counter-increment:guide;padding-left:36px;margin-bottom:19px;position:relative}
+#hacs-guide li::before{content:counter(guide);display:grid;place-items:center;position:absolute;left:0;top:-1px;width:25px;height:25px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:650}
+#hacs-guide strong{font-size:15px}
+#hacs-guide .hacs-note{font-size:13px;color:var(--muted);margin-top:8px}
+.hacs-address{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--input)}
+#hacs-repo{flex:1 1 330px;min-width:0;font-size:13px;user-select:all;color:var(--accent)}
+#hacs-guide details{border-top:1px solid var(--border)}
+#hacs-guide summary{padding:13px 0;cursor:pointer;font-weight:600;color:var(--accent)}
+#hacs-guide details p{margin:0 0 12px}

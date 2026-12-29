@@ -1,6 +1,6 @@
 # RF433 Button Manager
 
-**Development branch · 0.5.0-dev.2** — [Device discovery and Home Assistant weather setup](docs/SENSORS.md) · [Upgrade and rollback](docs/UPGRADING.md). The stable download below remains 0.4.0.
+**Development branch · 0.5.0-dev.3** — [Device discovery and Home Assistant weather setup](docs/SENSORS.md) · [Upgrade and rollback](docs/UPGRADING.md). The stable download below remains 0.4.0.
 
 **Use 433 MHz wireless buttons and remotes to trigger Home Assistant automations.**
 
