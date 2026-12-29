@@ -1,33 +1,32 @@
-# Upgrade and name migration
+# Update to v0.5.0
 
-**0.4.0** updates existing installations while preserving their configuration.
-A running installation does not update itself when a new ZIP is downloaded or
-published. Existing test.6 mappings can be kept; no relearning is required.
+| What you have | What to update |
+| --- | --- |
+| Linux 0.4.0, an earlier managed install or 0.5.0-dev.1 through dev.4 | Run the Linux steps below once. Leave the service running for the dry run. |
+| HACS 0.4.1 or 0.4.2 | Update in HACS after the Linux update. Keep the existing entry and token. |
+| Linux 0.5.0 and no sensor integration | For buttons you are done. For sensors follow [Home Assistant setup](HOME_ASSISTANT.md). |
+| No Linux installation | Use [First installation](GETTING-STARTED.md). |
 
 ## Apply the supplied package
 
-Leave the old service running. Finish or cancel learning/inspection and any
-pending network change. Keep the existing package and development checkout.
-Download the new ZIP and its matching `.sha256` into one folder on the Linux
-host. Open a terminal there and run:
+1. On the RF433 dashboard, finish learning or inspection and confirm or cancel any pending network change. Save a private **Settings → Download backup** export and keep the previous verified package. The button export excludes sensor settings, credentials and network files. The updater also makes a private stopped-service snapshot.
+2. Close editors. Avoid physical button presses while the service restarts. Saved actions pause briefly. Do not start a second receiver.
+3. Download **rf433-button-manager-0.5.0-linux-amd64.zip** and **rf433-button-manager-0.5.0-linux-amd64.zip.sha256** from [release v0.5.0](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.5.0). Put them together on the Linux receiver computer. The regular release has a single ZIP. Skip GitHub's automatic source archives.
+4. In a terminal in that folder, paste the following block.
 
-```sh
-(
-  set -e
-  sha256sum -c rf433-button-manager-0.4.0-linux-amd64.zip.sha256
-  rfb_update_dir=$(mktemp -d "$HOME/rf433-button-manager-update.XXXXXX")
-  unzip -q rf433-button-manager-0.4.0-linux-amd64.zip -d "$rfb_update_dir"
-  cd "$rfb_update_dir/rf433-button-manager"
-  sha256sum --quiet -c SHA256SUMS
-  ./bin/rf433-button-manager --version
-  sudo python3 scripts/update-prebuilt.py
-  printf 'Verified package folder: %s\n' "$PWD"
-)
+```bash
+sha256sum -c rf433-button-manager-0.5.0-linux-amd64.zip.sha256 &&
+rfb_dir=$(mktemp -d "$HOME/rf433-update.XXXXXX") &&
+unzip -q rf433-button-manager-0.5.0-linux-amd64.zip -d "$rfb_dir" &&
+cd "$rfb_dir/rf433-button-manager" &&
+sha256sum --quiet -c SHA256SUMS &&
+./bin/rf433-button-manager --version &&
+sudo python3 scripts/update-prebuilt.py
 ```
 
-Review the printed plan. Enter the printed package folder and apply it:
+Check **OK**, version **0.5.0**, your expected old version and **Dry run complete**. Stop if anything fails. In the same terminal, apply the reviewed update.
 
-```sh
+```bash
 sudo python3 scripts/update-prebuilt.py --apply
 ```
 
@@ -40,14 +39,19 @@ If a receiver was connected before updating, it must reconnect for verification
 to pass. No test webhook or USB reset is performed by the updater. Once the old
 action flags are restored, ordinary physical presses can trigger their actions.
 
-Wait for **Update verified**. Refresh the browser and check **0.4.0**, your
+Wait for **Update verified**. Refresh the browser and check **0.5.0**, your
 remotes, the selected receiver and action flags. Your existing browser URL and
 token stay the same unless you deliberately change them in Settings afterward.
 Keep the printed snapshot path for recovery. Verify an existing button and its
-intended action. See [testing observations](TESTING-0.4.md) for the scope and limits
-of the maintainer's testing.
+intended action. Discovery and in-memory charts start empty. Allow time for new transmissions.
 
-## What is renamed
+## Update Home Assistant sensors
+
+In **Home Assistant → HACS → Installed**, open **RF433 Button Manager** and update to **v0.5.0**. Restart Home Assistant when ready. Check **Settings → Devices & services → RF433 Button Manager** for your existing devices, a recent **Last report** and **Receiving reports · Connected**. Leave the existing token and export names in place. Button webhooks work without HACS.
+
+For first-time sensor sharing follow [the setup guide](HOME_ASSISTANT.md). If you already use manual REST, choose one method to avoid duplicate entities.
+
+## Older installations with the rf-button-manager name
 
 | Item | Previous installation | Current installation |
 | --- | --- | --- |
@@ -86,9 +90,12 @@ are saved privately as `enabled-flags.json` in the snapshot.
 
 ## Rollback
 
+**Service healthy and already using the rf433-button-manager name?** For a return to 0.4.0 or a previously installed 0.5.0 development build, use the original verified package for that version. Verify its checksums and version, run its `sudo python3 scripts/update-prebuilt.py` dry run and review the proposed downgrade before using `--apply`. Keep both snapshots. The schema-2 button configuration remains usable. Linux 0.4.0 has no sensor feed, so Home Assistant sensor values will become unavailable. HACS 0.4.1 and 0.4.2 were integration-only releases. Never choose Linux 0.4.0 as a HACS downgrade.
+
+**Service unable to start, name migration or state recovery needed?** Follow the stopped-state procedure below with experienced help.
+
 Automatic rollback is exercised by isolated migration tests, including a failure
-halfway through moving directories. A deliberate rollback after a successful
-upgrade must use **the matching snapshot**, not just an old executable.
+halfway through moving directories. Full state recovery requires the matching snapshot.
 
 A successful migration snapshot contains `binary`, `state/`, `manager.env`,
 `service`, and `usb-rule` when one existed. It also retains retired files, original
@@ -117,59 +124,6 @@ For a deliberate rollback, use an operator-reviewed procedure:
    SQLite or blindly restore flags from an unrelated snapshot.
 
 Do not run these recovery operations against a live SQLite directory or mix files
-from different snapshots. Version 0.4.0 is a regular release. Its migration and
-rollback simulations do not establish recovery on every physical host; the
-remaining hardware checks are recorded in [HARDWARE-TESTS.md](HARDWARE-TESTS.md).
+from different snapshots.
 
-## 0.5.0 development builds and return to 0.4.0
-
-Keep the original verified 0.4.0 ZIP, its checksum and a private **Settings →
-Download backup** export off the server before a trial. Never post this export
-or the recovery directory. The updater now also writes the complete logical
-configuration to `before-update.json` in the private recovery directory before
-pausing actions. The stopped snapshot remains authoritative for database,
-token and network recovery. A preflight conflict may leave an incomplete
-directory. Only use a complete, verified snapshot for manual recovery.
-
-Leave all editors closed during deployment. A change to a mapping, profile,
-destination, button setting or enabled flag during final verification now
-fails the update inside the automatic rollback window. Only live reception
-timestamps are excluded from button comparisons. Check the printed diagnostics
-if recovery itself fails. Never relearn buttons in response to a failed update.
-
-For a healthy schema-2 trial, return to 0.4.0 by using the verified **original
-0.4.0 package** and the dry-run then apply steps above. This retains current
-buttons and makes a second snapshot. Do not run a fresh install. If the trial
-cannot start, use the stopped-state recovery procedure above instead. A logical
-import deliberately disables actions. Verify enabled flags and test an existing
-button after either route. These instructions assume the managed systemd setup.
-
-## Trial from 0.5.0-dev.3
-
-Keep the previous verified package folder and a private configuration export.
-Save the GitHub Actions download as `rf433-sensors-dev4.zip` so it cannot
-replace a prior download. In the download directory, run the following
-as the normal Linux user. Leave the service running.
-
-```bash
-trial=$(mktemp -d "$HOME/rf433-dev4.XXXXXX") &&
-unzip -q rf433-sensors-dev4.zip -d "$trial" &&
-cd "$trial" &&
-sha256sum -c rf433-button-manager-0.5.0-dev.4-linux-amd64.zip.sha256 &&
-unzip -q rf433-button-manager-0.5.0-dev.4-linux-amd64.zip &&
-cd rf433-button-manager &&
-sha256sum --quiet -c SHA256SUMS &&
-./bin/rf433-button-manager --version &&
-sudo python3 scripts/update-prebuilt.py
-```
-
-Check the proposed versions. After **Dry run complete**, use
-`sudo python3 scripts/update-prebuilt.py --apply` in the same folder.
-Keep the printed recovery directory. Wait for **Update verified**, refresh
-the UI, check your saved buttons and test a familiar physical action.
-
-To return from a healthy trial to dev.3, enter the previously verified dev.3
-package folder, verify SHA256SUMS and the binary version again, and run its
-updater first without and then with --apply. Both versions read the same sensor selections and token.
-The HACS integration and its configuration can stay in place. For a service that cannot start use the stopped-state instructions
-above. Keep all snapshots private.
+The private recovery directory also contains `before-update.json` from before the updater disabled actions. Do not share it. A failed preflight may leave an incomplete directory. For full recovery use only a complete stopped-state snapshot. A GUI backup import disables actions and excludes credentials. Check the original enabled states before testing. Never relearn buttons in response to an update error.

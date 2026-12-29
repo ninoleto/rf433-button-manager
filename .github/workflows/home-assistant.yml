@@ -1,0 +1,28 @@
+name: Home Assistant
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    paths:
+      - internal/app/**
+      - custom_components/**
+      - tests/ha/**
+      - hacs.json
+      - .github/workflows/home-assistant.yml
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test Home Assistant setup, polling, settings and removal against a simulated receiver
+        run: |
+          image=ghcr.io/home-assistant/home-assistant:2026.12.3
+          docker pull "$image"
+          docker network create --internal ha-fixture
+          docker run --rm --network ha-fixture -v "$PWD:/work:ro" --entrypoint python "$image" -Bu /work/tests/ha/test_api.py -v
+          docker run --rm --network ha-fixture -v "$PWD:/work:ro" --entrypoint python "$image" -Bu /work/tests/ha/runtime.py

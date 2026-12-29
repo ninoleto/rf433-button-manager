@@ -1,13 +1,15 @@
 # RF433 Button Manager: coding-agent guide
 
-The public project name is **RF433 Button Manager**. This branch develops
-`0.5.0-dev.4` from 0.4.0. Keep sensor history outside Config and SQLite.
-See [Sensors](docs/SENSORS.md) and test the version round trip before deployment.
-For 0.4.0, the maintainer chose a
-regular release after testing the equipment available to him. This does not mark
-the entire physical test matrix passed. Preserve the observed limitations in
-[0.4 testing](docs/TESTING-0.4.md), and complete the software/package checks in
-[RELEASING](docs/RELEASING.md) before publication.
+Read [HANDOFF.md](HANDOFF.md) for the current support and development paths.
+RF433 Button Manager **0.5.0** combines the Linux service and the HACS sensor
+integration in one release. Keep both versions synchronized. Use `develop` for
+new work and `main` for published source. Never publish a regular tag without
+`hacs.json` and `custom_components/rf433_button_manager/`.
+
+- For local sensor readings, use [Sensors](docs/SENSORS.md). For Home Assistant sensors, use [the HACS guide](docs/HOME_ASSISTANT.md). No webhook, YAML or second decoder is needed for HACS.
+- Buttons still use webhooks. Never reprogram a working remote just to upgrade.
+- The receiver dashboard uses the management token. The integration uses a separate read-only sensor token. Keep both private. Preserve the sensor settings file alongside the database. Keep sensor history outside Config and SQLite.
+- [Getting started](docs/GETTING-STARTED.md) covers new systems. Use [Upgrading](docs/UPGRADING.md) for existing installs. Source changes and publication do not authorize deployment.
 
 Current folders, executable, service, Go module and data paths use
 `rf433-button-manager`. The prebuilt updater explicitly migrates legacy
@@ -42,7 +44,7 @@ programs on the Linux computer with the USB receiver. Install/check `rtl_433`
 first; the app installer does not supply it. After setup, the app starts and
 supervises the decoder. Do not tell users to run a competing receiver process.
 
-Home Assistant is an existing, separate requirement; it may run on the same
+For Home Assistant users, Home Assistant is installed separately and it may run on the same
 machine or elsewhere on the LAN. Its built-in Webhook trigger needs no additional
 integration. Explain a webhook as a private automation address, then distinguish
 the complete URL, its webhook ID and our app's management token. Never ask users
@@ -81,7 +83,7 @@ The documented Ubuntu 24.04 baseline is Python **3.12**, Git **2.43**, GNU Make
 Offline replay targets independently installed `rtl_433` **23.11**. Do not upgrade
 the runtime host's packages to perform source work. No npm build is required.
 
-From a clean checkout:
+From a clean checkout, run `python3 scripts/check-release.py` and the following checks. Use both workflows described in [Releasing](docs/RELEASING.md) before publishing.
 
 ```sh
 export GOTOOLCHAIN=local
@@ -147,7 +149,7 @@ files **and all outgoing history**; `.gitignore` cannot sanitize history. The tw
 committed pulse fixtures and historical screenshots are explicitly synthetic.
 Keep MIT attribution and dependency notices with binaries.
 
-Physical deployment has only been tested on **Zorin OS 18.1 (Linux x86_64)** with
+During 0.5 development the maintainer observed Emax and Nexus readings in Home Assistant on a Zorin OS 18.2 setup. Other sensor types need field validation. The earlier button trials used **Zorin OS 18.1 (Linux x86_64)** with
 one RTL2838/R820T receiver and rtl_433 23.11. Ubuntu CI is automated software
 verification, not a claim of hardware acceptance on Ubuntu or other distributions.
 The operator reports nine configured button assignments and working webhooks on

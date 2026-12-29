@@ -1,5 +1,9 @@
 # Physical hardware observations
 
+## 0.5 development observations · 29 December 2026
+
+The maintainer observed Emax EM3551H and Nexus-TH readings in the Linux dashboard and Home Assistant on a Zorin OS 18.2 host using an RTL-SDR receiver. The two sources showed distinct battery flags and current reports. These observations establish receipt and display during development. Sensor accuracy, transmitter identity and the final packaged binary have no independent physical validation. Other sensor types have software test coverage only. No new long-duration, multi-tuner or USB recovery result was recorded.
+
 ## 0.4.0: observations on the maintainer's equipment
 
 The maintainer installed test.6 on Zorin OS 18.1 (Linux x86_64), using one

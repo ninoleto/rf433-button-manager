@@ -1,5 +1,9 @@
 # Developer guide
 
+## Shared Linux and Home Assistant source
+
+Work on `develop`. Start with [the handoff](../HANDOFF.md). Run `python3 scripts/check-release.py` to catch version drift, missing guide files and invalid shell syntax. For the integration, run `python3 tests/ha/test_api.py -v` in an environment with aiohttp. See [Home Assistant CI](../.github/workflows/home-assistant.yml) for the isolated container tests. Use only a disposable test instance. The runtime test binds a local fixture on port 8787 inside the container. Never point it at a live manager.
+
 ## Requirements
 
 Runtime: Linux x86_64 for the supplied binary, systemd/udev for the supplied
@@ -154,7 +158,7 @@ touch-capable Chromium context and desktop/tablet/phone viewports; this is
 emulation, not a physical Android/iOS test. Browser libraries must already be available; any
 host package installation is a separate operation. The harness uses disposable
 `.qa` state, synthetic signals and screenshots; inspect artifacts before sharing.
-It is not part of the default CI workflow. Record whether you actually ran it.
+Linux CI runs this suite. Record whether you also ran it locally.
 
 ## Extension example: support a new decoder JSON shape
 

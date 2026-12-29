@@ -1,6 +1,10 @@
 # RF433 Button Manager architecture
 
-Status: development implementation. Physical acceptance is tracked separately in
+## Sensor path in 0.5.0
+
+The existing receiver also supplies decoded reports to Discovery and Readings. Selection and a read-only token digest persist separately from button configuration. History lives in memory. The HACS integration polls `GET /api/weather` for shared values, keeping the previous API name for compatibility. See [API](API.md), [sensor support](SENSORS.md) and [the handoff](../HANDOFF.md).
+
+Physical acceptance is tracked separately in
 [HARDWARE-TESTS.md](HARDWARE-TESTS.md); software tests do not establish USB reliability.
 
 ## Decisions

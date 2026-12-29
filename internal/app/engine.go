@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const Version = "0.5.0-dev.4"
+const Version = "0.5.0"
 
 type App struct {
 	weather                             weatherSettings

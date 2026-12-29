@@ -1,6 +1,6 @@
 # Contributing and forking
 
-Start with [README.md](README.md), [the developer guide](docs/DEVELOPMENT.md) and
+Start with [HANDOFF.md](HANDOFF.md), [README.md](README.md), [the developer guide](docs/DEVELOPMENT.md) and
 [the architecture](docs/ARCHITECTURE.md). Coding agents should also read
 [AGENTS.md](AGENTS.md). Use a fork and a topic branch; preserve
 the project's Git history. Do not force-push a shared branch or replace someone

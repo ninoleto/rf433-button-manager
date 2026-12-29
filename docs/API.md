@@ -487,7 +487,7 @@ management-only and adds estimates and a history array of timestamped
 measurements. The separately provisioned read-only credential authorizes only
 the queryless GET. See [Sensors](SENSORS.md) for limits and HA setup.
 
-## 0.5.0-dev.4 discovery and sensor sharing
+## 0.5.0 discovery and sensor sharing
 
 - Management GET /api/sensors?history=1 includes supported sensor
   readings and provisional pulse estimates. Numeric fields are optional.

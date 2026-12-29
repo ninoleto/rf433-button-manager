@@ -1,11 +1,10 @@
 # Packaging and release procedure
 
-This branch prepares **0.4.0** as a regular release. The maintainer is closing the
-current development cycle after testing his available equipment. The final changes
-from test.6 are stacked action fields, 24-hour display and release documentation.
-Hardware observations and remaining limits are in HARDWARE-TESTS.md; a regular
-release does not establish universal compatibility or a measured success rate.
-Historical releases remain identified by their original tags and archives.
+**One regular release per version for both components.** Work in `develop`. Keep `main` on reviewed source. HACS reads this repository's regular releases. Every regular tag must include the complete integration and Linux source.
+
+1. Update `internal/app/engine.go` and `custom_components/rf433_button_manager/manifest.json` together. Point the manifest documentation to the same tag. Keep the domain, entry and unique IDs stable. Update the in-app HACS guide, README, install and update commands, HACS instructions, changelog and handoff.
+2. Run `python3 scripts/check-release.py`. Confirm that `hacs.json` and the component directory remain in the release tree. Review migrations and add the last stable version to rollback tests when appropriate.
+3. Review incoming changes and both branch histories before a merge. Keep both parents. Record physical observations separately in [Hardware tests](HARDWARE-TESTS.md).
 
 ## Before packaging
 
@@ -14,7 +13,7 @@ Historical releases remain identified by their original tags and archives.
 2. Run `make check` with the checksum-pinned public RF fixtures. Run the optional
    private capture replay without committing its input. Run the real browser
    suite where Chromium is available and report any blocked check explicitly.
-3. Update TESTING-0.4.md with actual results, not intended outcomes. Physical
+3. Update TEST-REPORT.md with actual results, not intended outcomes. Physical
    receiving, webhook results, multiple tuners, USB recovery and soak tests are
    separate evidence. A software pass does not authorize a stable label.
 4. Review current files and complete outgoing history for secrets and private RF
@@ -40,29 +39,10 @@ all internal checksums and `--version` from a fresh directory. Clone the include
 bundle with `git clone --branch main`, build from it using the same toolchain and
 compare the executable SHA-256. Do not replace an already distributed archive.
 
-## Operator observations and final review
-
-The maintainer installed test.6, tested all six remote buttons, compared recording
-on/off and used the app from desktop and phone. Retain the intermittent-miss
-observations in [TESTING-0.4.md](TESTING-0.4.md). Additional hardware, long-duration
-soak and the full formal recovery matrix have not been tested. The maintainer's
-decision to ship does not turn those open rows into passes. Run the final software
-checks and build the release at its own committed/tagged source.
-
 ## GitHub publication
 
-Use the maintainer's existing GitHub authentication and verify the account and
-repository. Inspect existing refs/releases, preserve remote work and never
-force-push or move a distributed tag. CI must pass for the exact packaged commit,
-not just a later documentation commit. A private test artifact has no published
-CI result unless its commit was actually submitted to GitHub Actions.
-
-Prepare a release body explaining the purpose, prerequisites, tested equipment,
-first-install guide, upgrade guide, token location, known limitations, exact
-asset names/checksums and commit/CI links. Use the matching tag's documentation.
-Publish the final `v0.4.0` as a regular release and select it as Latest when the
-maintainer authorizes publication. Keep separately named test builds marked as
-development/prerelease if they are published. Upload
-only after the checks and publication authorization are satisfied, then download
-the public ZIP anonymously and verify its checksum. Publishing never updates an
-operator's running server automatically.
+1. Confirm the maintainer authorized the intended version and release type. Check for an existing tag and release. Never move tags, replace assets or force-push. Preserve historical releases.
+2. Require successful **build-and-test** and **Home Assistant** push runs on the same `develop` commit. Inspect the logs, including Ubuntu playback, browser checks, rollback, package verification and isolated HA runtime. Record unavailable private or physical checks separately.
+3. Use the verified `rf433-linux-amd64` artifact from that Linux run. Extract its outer Actions ZIP. Check the inner ZIP, checksum, release.json commit, executable version and integration manifest. Publish only the inner ZIP and its matching `.zip.sha256` file.
+4. Fast-forward `main` to the tested commit after checking for intervening changes. Create the tag at that exact SHA. A regular release should be marked Latest. Label test releases as prereleases. Include installation, upgrade and HACS links, equipment limits, changelog, source commit, CI runs and SHA-256 in the release notes.
+5. Verify the tag, GitHub Latest, HACS-visible regular release, manifest and asset names. Download the public ZIP and checksum anonymously and verify both against the tested artifact. Document any failed checks. Leave running installations alone.

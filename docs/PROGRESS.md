@@ -1,4 +1,8 @@
-# 0.4 validation work
+# Historical development notes
+
+For the current release start with [HANDOFF.md](../HANDOFF.md) and [the changelog](../CHANGELOG.md). The steps below describe past work.
+
+## 0.4 validation work
 
 ## 0.4.0 release preparation
 

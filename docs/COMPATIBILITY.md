@@ -1,5 +1,7 @@
 # Button compatibility and signal inspection
 
+For sensors see [supported measurements](SENSORS.md). The 0.5.0 integration accepts selected readings from compatible decoded reports. Physical observations are limited to Emax EM3551H and Nexus-TH during sensor development. The button information below still applies.
+
 RF433 Button Manager receives supported 433.92 MHz buttons and remotes through
 an RTL-SDR receiver and rtl_433. Compatibility depends on frequency, modulation,
 encoding, receiver hardware, decoder version and a stable button identity. A

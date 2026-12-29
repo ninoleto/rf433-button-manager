@@ -1,6 +1,12 @@
-# 0.4 validation work
+# Software verification
 
-Current changes and operator observations are in [TESTING-0.4.md](TESTING-0.4.md).
+## 0.5.0
+
+The [release page](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.5.0) links the exact Linux and Home Assistant CI runs and package checksum. Linux tests include replay, isolated HTTP tests, browser checks, synthetic upgrade and rollback across 0.4.0 and dev.1–4, and a binary comparison after rebuilding from the bundle. Home Assistant tests use a simulated feed in a real Home Assistant container. Optional operator recordings are private and excluded from public CI. See [hardware observations](HARDWARE-TESTS.md) for the separate field record.
+
+## Historical 0.4 validation
+
+Earlier observations are in [TESTING-0.4.md](TESTING-0.4.md).
 The historical record below describes earlier versions. It is not evidence that
 0.4 passed hardware tests, and historical file names have been preserved.
 

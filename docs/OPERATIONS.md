@@ -1,5 +1,7 @@
 # Operations and troubleshooting
 
+For [first installation](GETTING-STARTED.md), [updates and recovery](UPGRADING.md) or [Home Assistant](HOME_ASSISTANT.md), use the matching walkthrough first. Preserve private `weather-settings.json` beside `manager.db`. This file contains sensor export settings and a token digest. The button backup omits it.
+
 ## Deployment boundary
 
 Use the test records to distinguish observed deployment from unperformed physical

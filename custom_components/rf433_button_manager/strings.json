@@ -1,0 +1,196 @@
+{
+  "title": "RF433 Button Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect RF433 Button Manager",
+        "description": "Use the local address for a manager on the same machine or the manager's HTTPS address. For a private certificate, paste the public trust certificate from RF433 Settings. Never paste a private key.",
+        "data": {
+          "url": "Manager address",
+          "token": "Read-only sensor token",
+          "ca_certificate": "Public trust certificate (optional PEM)"
+        }
+      },
+      "local": {
+        "title": "Connect to the local manager",
+        "description": "RF433 Button Manager was found on this machine. In its dashboard, open Sensors → Home Assistant, save the readings to share and choose Create read-only token. Paste the read-only sensor token here. Older token lines also work. Skip the YAML download.",
+        "data": {
+          "token": "Read-only sensor token",
+          "other_server": "Use another server instead"
+        }
+      },
+      "server": {
+        "title": "Connect to a manager",
+        "description": "Use the local address for a manager on the same machine or the manager's HTTPS address. For a private certificate, paste the public trust certificate from RF433 Settings. Never paste a private key.",
+        "data": {
+          "url": "Manager address",
+          "token": "Read-only sensor token",
+          "ca_certificate": "Public trust certificate (optional PEM)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "Use the local address for a manager on the same machine or the manager's HTTPS address. For a private certificate, paste the public trust certificate from RF433 Settings. Never paste a private key. Enter the token again when changing the address or trust certificate.",
+        "data": {
+          "url": "Manager address",
+          "token": "Read-only sensor token",
+          "ca_certificate": "Public trust certificate (optional PEM)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to RF433 Button Manager",
+        "description": "Open Sensors → Home Assistant in RF433, copy a new read-only token and paste it here.",
+        "data": {
+          "token": "Read-only sensor token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Paste the current read-only sensor token from Sensors → Home Assistant.",
+      "cannot_connect": "Cannot read the sensor feed. Check the manager address, open Sensors → Home Assistant in RF433 and confirm you saved a sensor. For a new installation use Linux 0.5.0 or later.",
+      "invalid_url": "Use a local loopback HTTP address or a valid HTTPS server address.",
+      "wrong_scope": "This looks like a management credential. Use the read-only sensor token instead.",
+      "certificate": "Cannot verify HTTPS. Check the server name and the public trust certificate."
+    },
+    "abort": {
+      "already_configured": "This manager is already connected.",
+      "reauth_successful": "The sensor connection was restored.",
+      "reconfigure_successful": "The connection settings were saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sensor updates",
+        "description": "Choose sensors and measurements under Sensors → Home Assistant in the RF433 dashboard. Automatic removal waits for three successful polls. An offline sensor keeps its entities.",
+        "data": {
+          "poll_seconds": "Update interval",
+          "remove_unshared": "Remove entities when sharing stops"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature_c": {
+        "name": "Temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "dew_point_c": {
+        "name": "Dew point"
+      },
+      "wind_avg_km_h": {
+        "name": "Wind speed"
+      },
+      "wind_max_km_h": {
+        "name": "Wind gust"
+      },
+      "wind_dir_deg": {
+        "name": "Wind direction"
+      },
+      "rain_mm": {
+        "name": "Rain counter"
+      },
+      "pressure_hpa": {
+        "name": "Air pressure"
+      },
+      "light_lux": {
+        "name": "Illuminance"
+      },
+      "uvi": {
+        "name": "UV index"
+      },
+      "moisture": {
+        "name": "Soil moisture"
+      },
+      "rssi_dbfs": {
+        "name": "Signal strength"
+      },
+      "snr_db": {
+        "name": "Signal-to-noise ratio"
+      },
+      "at": {
+        "name": "Last report"
+      },
+      "temperature_1_c": {
+        "name": "Probe 1"
+      },
+      "temperature_2_c": {
+        "name": "Probe 2"
+      },
+      "temperature_3_c": {
+        "name": "Probe 3"
+      },
+      "temperature_4_c": {
+        "name": "Probe 4"
+      },
+      "temperature_5_c": {
+        "name": "Probe 5"
+      },
+      "temperature_6_c": {
+        "name": "Probe 6"
+      },
+      "depth_cm": {
+        "name": "Depth"
+      },
+      "pressure_kpa": {
+        "name": "Pressure"
+      },
+      "power_w": {
+        "name": "Power"
+      },
+      "power0_w": {
+        "name": "Power channel 0"
+      },
+      "power1_w": {
+        "name": "Power channel 1"
+      },
+      "power2_w": {
+        "name": "Power channel 2"
+      },
+      "energy_kwh": {
+        "name": "Energy total"
+      },
+      "current_a": {
+        "name": "Current"
+      },
+      "voltage_v": {
+        "name": "Voltage"
+      },
+      "co2_ppm": {
+        "name": "Carbon dioxide"
+      },
+      "pm1_ug_m3": {
+        "name": "PM1"
+      },
+      "pm2_5_ug_m3": {
+        "name": "PM2.5"
+      },
+      "pm10_ug_m3": {
+        "name": "PM10"
+      },
+      "battery_pct": {
+        "name": "Battery level"
+      }
+    },
+    "binary_sensor": {
+      "battery_low": {
+        "name": "Battery status"
+      },
+      "online": {
+        "name": "Receiving reports"
+      },
+      "water_leak": {
+        "name": "Water leak"
+      },
+      "contact_open": {
+        "name": "Contact"
+      },
+      "motion_detected": {
+        "name": "Motion"
+      }
+    }
+  }
+}

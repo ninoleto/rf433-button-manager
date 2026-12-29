@@ -1,9 +1,8 @@
-# Sensors and Home Assistant · 0.5.0-dev.4
+# Sensors and Home Assistant · 0.5.0
 
-This is a development build. Keep your previous ZIP, its checksum and a private
-button configuration export. See [trial and rollback](UPGRADING.md#trial-from-050-dev3).
-The button database still uses schema 2. Sensor discovery requires no new
-receiver process and no changes to learned codes or decoder settings.
+**Discovery is automatic. Sharing is your choice.** Open **Sensors → Discovery** to see groups of reports, including unrecognized devices and remotes. A signal can match several decoders. A decoder label alone cannot identify a device or confirm an alarm.
+
+When a supported report arrives, the sensor becomes available in **Sensors → Home Assistant → Decoded sensor**. Reopen that tab to refresh the list. Only a saved selection is shared. [Set up Home Assistant](HOME_ASSISTANT.md) or keep readings in the local dashboard.
 
 ## Check what is arriving
 
@@ -48,7 +47,7 @@ state is inferred without a battery flag. IDs may be unsigned 32-bit integers or
 The original Nexus and Emax decoders still require numeric IDs. Unsupported reports can still appear in Discovery
 or Activity. Treat measurements as unverified, especially for safety decisions.
 
-## Additional sensors in dev.4
+## Other supported measurements
 
 The receiver must already be tuned to the transmitter’s frequency and the
 installed rtl_433 decoder must report supported fields. A decoder name alone
@@ -75,37 +74,7 @@ selection, token and Home Assistant entity IDs. Do not replace a working token.
 
 ## Install with HACS
 
-Use Home Assistant 2026.12 or later with [HACS installed](https://www.hacs.xyz/docs/use/download/download/).
-The RF433 dashboard has a step-by-step guide just below **Download Home Assistant YAML**.
-You can skip that download for HACS.
-
-1. In **RF433 → Sensors → Discovery**, select **Set up in Home Assistant**
-   on a supported sensor. Choose readings and **Save selection**. You can
-   also do this from **Sensors → Home Assistant**. The first export defaults
-   to `outdoor`. Give each additional sensor a unique name, such as `nexus`.
-2. In **Home Assistant → HACS → Browse → Add from link**, paste
-   `https://github.com/ninoleto/rf433-button-manager` and click **Add**.
-   The dashboard's **Copy GitHub link** button copies exactly that URL.
-   Older versions use **HACS → ⋮ → Custom repositories → Integration**.
-3. Download **RF433 Button Manager** in HACS. Select the integration release
-   **v0.4.2**. Restart Home Assistant if prompted.
-4. Open **Settings → Devices & services → Add integration** in Home Assistant,
-   search for **RF433 Button Manager**, and select it. A local manager is
-   detected on the same host with host networking. For remote HTTPS and
-   certificate setup, see the [connection guide](https://github.com/ninoleto/rf433-button-manager/blob/v0.4.2/docs/HOME_ASSISTANT.md).
-5. In **RF433 → Sensors → Home Assistant**, click **Create read-only token**,
-   then **Copy token**. Paste the token into **Read-only sensor token** in
-   Home Assistant, submit, then choose **Hide and clear** in RF433. Keep the
-   line private. Replacing a token immediately invalidates the old one.
-6. On the integration's device page, open **RF Outdoor** for the `outdoor`
-   export. Check **Receiving reports** and **Last report**. For additional
-   sensors, repeat step 1 with a different export name. Home Assistant picks
-   up changes on its next poll (default 30 seconds). Reuse your current token.
-
-Discovery lists decoder matches. A single transmission can match several
-decoders. A protocol name alone cannot identify a device or confirm an alarm.
-Only supported sensor readings can be shared. Discovery shortcuts
-prepare a selection for review and never save it automatically.
+[Follow the Home Assistant guide](HOME_ASSISTANT.md) for dashboard setup. You can also follow the instructions under **Download Home Assistant YAML** in the RF433 dashboard. Skip that download when using HACS. You can save up to 32 exports with up to 20 readings each.
 
 ## Alternative manual REST setup
 

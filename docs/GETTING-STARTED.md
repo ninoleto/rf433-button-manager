@@ -1,28 +1,22 @@
-# RF433 Button Manager: download, install, log in and update
+# Install RF433 Button Manager v0.5.0
 
-Use supported 433.92 MHz wireless buttons to trigger Home Assistant automations
-through a USB RTL-SDR receiver. Once installed, the app runs in the background;
-you learn buttons and assign webhook URLs in your browser.
+**Already have the app?** Follow [Update an existing installation](UPGRADING.md) instead. A first installation needs a Linux terminal. Once the service is running, use your browser to set up buttons and sensors.
 
-**Physical testing is limited to Zorin OS 18.1, Linux x86_64**, one RTL2838/R820T
-receiver and rtl_433 23.11. The maintainer's setup has nine configured button
-assignments; the latest detailed trials exercised one six-button remote, with
-occasional missed presses still observed. Other distributions and hardware
-combinations are not physically verified. Automated Ubuntu CI is separate software
-evidence. This is an AI-assisted open-source project. It cannot learn every signal
-sold as "433 MHz"; check [compatibility](COMPATIBILITY.md) before choosing hardware.
+1. Plug the receiver into your Linux computer. [Check the decoder](#install-the-required-decoder).
+2. [Download and unpack](#download-and-unpack) the two Linux release files, then [install the service](#first-installation).
+3. [Open the dashboard](#open-the-interface) and [log in](#find-your-management-token-and-log-in).
+4. Pick [buttons](#learn-a-button-and-connect-home-assistant), [local sensor readings](SENSORS.md), [Home Assistant sensors](HOME_ASSISTANT.md) or any combination.
 
 ## Before you start
 
-**This setup uses two separately installed programs on the computer with the USB
-receiver, and an existing Home Assistant installation.** Here is what each does:
+The receiver computer needs two programs. Home Assistant is optional for local readings. For button actions in this guide we use an existing Home Assistant installation.
 
 | Item | What it does | Where it belongs |
 | --- | --- | --- |
-| RTL-SDR receiver and antenna | Receives the radio transmission when you press your wireless button. | Plugged into an always-on Linux x86_64 computer. |
+| RTL-SDR receiver and antenna | Receives the radio transmission from a wireless button or sensor. | Plugged into an always-on Linux x86_64 computer. |
 | `rtl_433` | Reads the receiver and decodes supported transmissions into data. | Installed first, on that same Linux computer. |
-| RF433 Button Manager | Gives you a browser interface, learns buttons, remembers assignments and sends webhook requests. It starts and manages `rtl_433`. | Installed second, on that same Linux computer. |
-| Home Assistant | Runs the automation you choose, such as turning on a light. | Already running on that computer or another machine on the same home network. |
+| RF433 Button Manager | Gives you a browser interface, learns buttons, remembers assignments and sends webhook requests and displays sensor readings. It starts and manages `rtl_433`. | Installed second, on that same Linux computer. |
+| Home Assistant | Runs your automations and can show sensor values on a dashboard. | Already running on that computer or another machine on the same home network. |
 | Web browser | Displays the setup and management screens. | Your PC or phone. |
 
 For example, Home Assistant can stay on your Raspberry Pi while a separate Linux
@@ -44,7 +38,7 @@ terminal, first connect to the Linux computer by SSH; the commands then run ther
 You need a Linux account allowed to use `sudo`, which requests administrator access.
 
 First-time setup goes in this order: install/check `rtl_433`, unpack our app,
-install it, open its interface, log in, then learn and connect a button. Existing
+install it, open its interface, log in, then set up a button or sensor. Existing
 users should follow [Update an existing installation](#update-an-existing-installation).
 
 ### Install the required decoder
@@ -105,7 +99,9 @@ first; do not stop unrelated services blindly.
 
 ### What is needed in Home Assistant?
 
-You need **Home Assistant already running**, with a saved automation using its
+**Sensors only?** Skip the button automation below. Continue to [Download and unpack](#download-and-unpack). Once logged in, follow the [HACS guide](HOME_ASSISTANT.md) to share readings.
+
+**Buttons** · You need **Home Assistant already running**, with a saved automation using its
 built-in **Webhook** trigger. Home Assistant can be on another computer, NAS or
 Raspberry Pi on the same local network; it does not need to be installed on the
 Linux receiver computer. Our app must be able to reach the webhook URL.
@@ -128,33 +124,25 @@ it does not automatically create RF devices/entities in Home Assistant. See
 
 ## Download and unpack
 
-1. Open [Releases](https://github.com/ninoleto/rf433-button-manager/releases)
-   and choose **0.4.0**. For an existing installation, use [UPGRADING.md](UPGRADING.md)
+1. Open [release v0.5.0](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.5.0). For an existing installation, use [UPGRADING.md](UPGRADING.md)
    instead of the first-installation procedure below.
 2. Obtain both files:
-   - **rf433-button-manager-0.4.0-linux-amd64.zip** — the application, source and documentation.
-   - **rf433-button-manager-0.4.0-linux-amd64.zip.sha256** — its integrity checksum.
+   - **rf433-button-manager-0.5.0-linux-amd64.zip** — the application, source and documentation.
+   - **rf433-button-manager-0.5.0-linux-amd64.zip.sha256** — its integrity checksum.
 3. Put both files in the same folder on the Linux computer where the app will run.
    GitHub's automatic **Source code** downloads do not contain the prebuilt executable.
 4. Open a terminal in that folder and run:
 
-```sh
-(
-  set -e
-  sha256sum -c rf433-button-manager-0.4.0-linux-amd64.zip.sha256
-  rfb_extract_dir=$(mktemp -d "$HOME/rf433-button-manager.XXXXXX")
-  unzip -q rf433-button-manager-0.4.0-linux-amd64.zip -d "$rfb_extract_dir"
-  cd "$rfb_extract_dir/rf433-button-manager"
-  sha256sum -c SHA256SUMS
-  chmod u+x bin/rf433-button-manager
-  ./bin/rf433-button-manager --version
-  printf 'Extracted project folder: %s\n' "$PWD"
-)
+```bash
+sha256sum -c rf433-button-manager-0.5.0-linux-amd64.zip.sha256 &&
+rfb_dir=$(mktemp -d "$HOME/rf433-install.XXXXXX") &&
+unzip -q rf433-button-manager-0.5.0-linux-amd64.zip -d "$rfb_dir" &&
+cd "$rfb_dir/rf433-button-manager" &&
+sha256sum --quiet -c SHA256SUMS &&
+./bin/rf433-button-manager --version
 ```
 
-Every checksum must report **OK**, and the version must be **0.4.0**. Stop on
-an error. Copy the printed project folder and `cd` into it for the next steps.
-The inner folder is now called `rf433-button-manager`. Extraction leaves existing installations and workspaces untouched.
+You should see **OK** and then **0.5.0**. Stop on any error or version mismatch. Keep this terminal open for the next step. It is now in the extracted folder.
 
 ## First installation
 
@@ -218,6 +206,13 @@ Run the command again whenever you need it. If the file is missing, check that
 installation finished and `rf433-button-manager.service` is running. Do not disable
 authentication or create an empty file. With a custom source-run `--data-dir`, read
 `management.token` inside that chosen folder instead.
+
+## Choose what to set up
+
+The receiver should show **Connected** and be acquiring samples. If it is disconnected, [check the selected device and USB access](OPERATIONS.md) before continuing.
+
+- **Sensors** · Open **Sensors → Readings** and wait for a transmission. Check [Discovery](SENSORS.md) if you see nothing. To show readings in Home Assistant, follow the [HACS guide](HOME_ASSISTANT.md). You can stop here if you only need sensors.
+- **Buttons** · Continue below. You can set up both features on the same receiver.
 
 ## Learn a button and connect Home Assistant
 
