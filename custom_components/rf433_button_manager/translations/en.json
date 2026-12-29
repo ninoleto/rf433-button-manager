@@ -1,0 +1,127 @@
+{
+  "title": "RF433 Button Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect RF433 Button Manager",
+        "description": "Use the local address for a manager on the same machine or the manager's HTTPS address. For a private certificate, paste the public trust certificate from RF433 Settings. Never paste a private key.",
+        "data": {
+          "url": "Manager address",
+          "token": "Read-only weather token",
+          "ca_certificate": "Public trust certificate (optional PEM)"
+        }
+      },
+      "local": {
+        "title": "Connect to the local manager",
+        "description": "RF433 Button Manager was found on this machine. In its dashboard, open Sensors → Home Assistant, save the readings to share and choose Create read-only token. Paste the complete line or just the token here. Skip the YAML download.",
+        "data": {
+          "token": "Read-only weather token",
+          "other_server": "Use another server instead"
+        }
+      },
+      "server": {
+        "title": "Connect to a manager",
+        "description": "Use the local address for a manager on the same machine or the manager's HTTPS address. For a private certificate, paste the public trust certificate from RF433 Settings. Never paste a private key.",
+        "data": {
+          "url": "Manager address",
+          "token": "Read-only weather token",
+          "ca_certificate": "Public trust certificate (optional PEM)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "Use the local address for a manager on the same machine or the manager's HTTPS address. For a private certificate, paste the public trust certificate from RF433 Settings. Never paste a private key. Enter the token again when changing the address or trust certificate.",
+        "data": {
+          "url": "Manager address",
+          "token": "Read-only weather token",
+          "ca_certificate": "Public trust certificate (optional PEM)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to RF433 Button Manager",
+        "description": "Open Sensors → Home Assistant in RF433, copy a new read-only token and paste it here.",
+        "data": {
+          "token": "Read-only weather token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Paste the current read-only weather token from Sensors → Home Assistant.",
+      "cannot_connect": "Cannot read the weather feed. Check the address and that the manager is running version 0.5.0-dev.2 or newer.",
+      "invalid_url": "Use a local loopback HTTP address or a valid HTTPS server address.",
+      "wrong_scope": "This looks like a management credential. Use the read-only weather token instead.",
+      "certificate": "Cannot verify HTTPS. Check the server name and the public trust certificate."
+    },
+    "abort": {
+      "already_configured": "This manager is already connected.",
+      "reauth_successful": "The weather connection was restored.",
+      "reconfigure_successful": "The connection settings were saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Weather updates",
+        "description": "Choose stations and measurements under Sensors → Home Assistant in the RF433 dashboard. Automatic removal waits for three successful polls. An offline station keeps its entities.",
+        "data": {
+          "poll_seconds": "Update interval",
+          "remove_unshared": "Remove entities when sharing stops"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature_c": {
+        "name": "Temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "dew_point_c": {
+        "name": "Dew point"
+      },
+      "wind_avg_km_h": {
+        "name": "Wind speed"
+      },
+      "wind_max_km_h": {
+        "name": "Wind gust"
+      },
+      "wind_dir_deg": {
+        "name": "Wind direction"
+      },
+      "rain_mm": {
+        "name": "Rain counter"
+      },
+      "pressure_hpa": {
+        "name": "Air pressure"
+      },
+      "light_lux": {
+        "name": "Illuminance"
+      },
+      "uvi": {
+        "name": "UV index"
+      },
+      "moisture": {
+        "name": "Soil moisture"
+      },
+      "rssi_dbfs": {
+        "name": "Signal strength"
+      },
+      "snr_db": {
+        "name": "Signal-to-noise ratio"
+      },
+      "at": {
+        "name": "Last report"
+      }
+    },
+    "binary_sensor": {
+      "battery_low": {
+        "name": "Battery low"
+      },
+      "online": {
+        "name": "Receiving reports"
+      }
+    }
+  }
+}
