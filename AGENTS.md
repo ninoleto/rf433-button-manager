@@ -1,7 +1,9 @@
 # RF433 Button Manager: coding-agent guide
 
-The public project name is **RF433 Button Manager**. This checkout prepares
-`0.4.0`, based on the tested `0.4.0-test.6` build. The maintainer has chosen a
+The public project name is **RF433 Button Manager**. This branch develops
+`0.5.0-dev.1` from 0.4.0. Keep sensor history outside Config and SQLite.
+See [Sensors](docs/SENSORS.md) and test the version round trip before deployment.
+For 0.4.0, the maintainer chose a
 regular release after testing the equipment available to him. This does not mark
 the entire physical test matrix passed. Preserve the observed limitations in
 [0.4 testing](docs/TESTING-0.4.md), and complete the software/package checks in

@@ -24,6 +24,7 @@
   let receiverListReady = false;
   let receiverScanGeneration = 0;
   let activeView = 'remotes';
+  let sensorGeneration = 0, sensorTimer, sensorsBusy = false, sensorKey = '';
   let settingsLoaded = false;
   let networkLoaded = false;
   let networkState = null;
@@ -43,9 +44,16 @@
   }
   function setView(value) {
     activeView = value;
+    sensorGeneration++; clearTimeout(sensorTimer); sensorsBusy = false;
+    if (value === 'sensors') {
+      $('sensor-status').textContent = 'Loading readings…';
+      loadSensors();
+    } else {
+      $('sensor-list').replaceChildren(); sensorKey = '';
+    }
     document.documentElement.dataset.view = value;
     $('settings-dialog').open = value === 'settings';
-    for (const [id,view] of [['view-remotes','remotes'],['view-activity','activity'],['settings-open','settings']]) $(id).setAttribute('aria-current', value === view ? 'page' : 'false');
+    for (const [id,view] of [['view-remotes','remotes'],['view-activity','activity'],['view-sensors','sensors'],['settings-open','settings']]) $(id).setAttribute('aria-current', value === view ? 'page' : 'false');
   }
   applyLayout(layout); setView('remotes');
 
@@ -1057,9 +1065,108 @@
     clearTimeout(networkTimer);
     if (token && activeView === 'settings') networkTimer = setTimeout(() => loadManagement(), 2000);
   }
+  // Fetch only while visible, independently of button state polling.
+  function trend(points, field, unit, color) {
+    const data = points.filter(p => Number.isFinite(p[field]));
+    if (data.length < 2) return null;
+    const values = data.map(p => p[field]);
+    const low = Math.min(...values), high = Math.max(...values);
+    const start = Date.parse(data[0].at), end = Date.parse(data.at(-1).at);
+    if (!(end > start)) return null;
+    const title = field === 'temperature_C' ? 'Temperature' : 'Humidity';
+    const panel = node('div', 'sensor-trend');
+    const summary = node('div', 'sensor-line');
+    const range = low === high ? low + unit : low + ' to ' + high + unit;
+    summary.append(node('span', '', title), node('strong', '', range));
+    const canvas = node('canvas', color);
+    canvas.width = 800; canvas.height = 100;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', title + ' from ' + fmtTime(start) + ' to ' + fmtTime(end) + ', ' + range);
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(color);
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    let prev;
+    for (const point of data) {
+      const t = Date.parse(point.at);
+      const x = 6 + 788 * (t - start) / (end - start);
+      const y = high === low ? 50 : 92 - 84 * (point[field] - low) / (high - low);
+      if (prev && t - prev.t <= 1200000) {
+        ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(x, y); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      prev = { x, y, t };
+    }
+    const axis = node('div', 'sensor-line');
+    axis.append(node('span', '', fmtTime(start)), node('span', '', fmtTime(end)));
+    panel.append(summary, canvas, axis);
+    return panel;
+  }
+
+  function sensorCard(key, s) {
+    const card = node('article', 'sensor-card');
+    const header = node('div', 'sensor-line');
+    const estimate = s.source === 'estimate';
+    header.append(node('h2', '', key), node('span', s.stale ? 'sensor-stale' : 'sensor-source',
+      (s.stale ? 'Stale · ' : '') + (estimate ? 'Pulse estimate' : 'rtl_433')));
+    const values = node('div', 'sensor-values');
+    for (const [label, value] of [['Temperature', s.temperature_C.toFixed(1) + ' °C'], ['Humidity', s.humidity == null ? null : s.humidity + '%']]) {
+      if (value === null) continue;
+      const column = node('div');
+      column.append(node('small', '', label), node('strong', '', value));
+      values.append(column);
+    }
+    card.append(header, values);
+    const details = node('div', 'sensor-meta');
+    const when = new Date(s.at).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+    details.append(node('span', '', 'Last seen ' + when), node('span', '', s.count === 1 ? '1 report' : s.count + ' reports'),
+      node('span', s.battery_ok ? '' : 'sensor-stale', s.battery_ok ? 'Battery OK' : 'Low battery'));
+    if (Number.isFinite(s.levels?.rssi_dbfs)) details.append(node('span', '', s.levels.rssi_dbfs.toFixed(1) + ' dBFS'));
+    card.append(details);
+    const temp = trend(s.history || [], 'temperature_C', ' °C', '--accent');
+    const rh = trend(s.history || [], 'humidity', '%', '--sensor-blue');
+    if (temp) card.append(temp);
+    if (rh) card.append(rh);
+    if (!temp) card.append(node('p', 'hint', 'Trend appears after the next 10-minute interval.'));
+    if (estimate) card.append(node('p', 'hint', 'Unconfirmed reading. Excluded from Home Assistant export.'));
+    return card;
+  }
+
+  async function loadSensors() {
+    if (!token || activeView !== 'sensors' || sensorsBusy) return;
+    const generation = sensorGeneration;
+    sensorsBusy = true;
+    const list = $('sensor-list'), status = $('sensor-status');
+    try {
+      const data = await api('/sensors?history=1');
+      if (generation !== sensorGeneration || !token) return;
+      const entries = Object.entries(data);
+      const fingerprint = JSON.stringify([document.documentElement.dataset.theme, data]);
+      if (sensorKey !== fingerprint) {
+        list.replaceChildren(...entries.map(([key,s]) => sensorCard(key, s)));
+        sensorKey = fingerprint;
+      }
+      status.textContent = state.actions_paused ? 'Sensor updates pause during learning and inspection.' :
+        state.receiver.state !== 'connected' ? 'Waiting for the receiver to connect.' :
+        entries.length ? 'Up to 24 hours of history in memory. Restarting clears readings.' :
+        'Listening for Nexus temperature and humidity sensors. Leave normal reception running.';
+    } catch (error) {
+      if (generation === sensorGeneration && token) {
+        status.textContent = 'Readings unavailable. ' + error.message;
+        list.replaceChildren(); sensorKey = '';
+      }
+    } finally {
+      if (generation === sensorGeneration) {
+        sensorsBusy = false;
+        if (token && activeView === 'sensors') sensorTimer = setTimeout(loadSensors, 10000);
+      }
+    }
+  }
+
   function initializeNavigation() {
     bindAction('layout-toggle', () => applyLayout(layout === 'classic' ? 'unified' : 'classic'));
     bindAction('view-remotes', () => setView('remotes'));
+    bindAction('view-sensors', () => setView('sensors'));
     bindAction('view-activity', () => setView('activity'));
     bindAction('editor-back', () => { document.documentElement.dataset.editor = 'closed'; });
     bindAction('compact-add-remote', () => { close('remote-picker-dialog'); $('remote-create-open').click(); });

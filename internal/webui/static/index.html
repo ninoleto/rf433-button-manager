@@ -21,6 +21,7 @@
     <nav class="app-navigation" aria-label="Main navigation">
       <button id="view-remotes" type="button" aria-current="page"><span aria-hidden="true">▦</span>Remotes</button>
       <button id="view-activity" type="button"><span aria-hidden="true">≋</span>Activity</button>
+      <button id="view-sensors" type="button"><span aria-hidden="true">℃</span>Sensors</button>
       <button id="settings-open" type="button"><span aria-hidden="true">⚙</span>Settings</button>
     </nav>
     <aside class="sidebar" aria-label="Remotes">
@@ -82,6 +83,10 @@
           </form>
         </section>
       </div>
+      </section>
+      <section id="sensor-view" aria-labelledby="sensor-heading">
+        <div class="page-heading"><div><h1 id="sensor-heading">Sensors</h1><p id="sensor-status" role="status"></p></div></div>
+        <div id="sensor-list"></div>
       </section>
       <section id="activity-view" class="monitor" aria-labelledby="monitor-heading"><div class="monitor-heading"><div><h2 id="monitor-heading">Live event monitor</h2><p>Receiver activity, learned signals, and webhook results.</p></div><label class="monitor-filter" for="event-filter">Show<select id="event-filter"><option value="all">All events</option><option value="button">Selected button</option><option value="rf">RF signals</option><option value="webhook">Webhooks</option><option value="receiver">Receiver</option></select></label></div><div class="event-head"><span>TIME</span><span>TYPE</span><span>EVENT</span></div><div id="event-list" class="event-list" role="log" aria-label="Recent events" aria-live="off"><p class="events-empty">Waiting for events…</p></div></section>
   <section id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title"><section class="settings-card"><h3>Appearance</h3><label class="switch-row appearance-switch" for="appearance-theme"><span><strong>Dark theme</strong><small id="appearance-theme-status">Dark appearance is on.</small></span><input id="appearance-theme" class="switch-input" type="checkbox" role="switch" checked></label><p class="hint">On a desktop, use the Layout button to switch between Classic and Unified sidebar. Your preference stays in this browser.</p></section><form id="settings-form"><div class="dialog-heading"><div><div class="eyebrow">APPLICATION</div><h2 id="settings-title">Settings</h2></div><button class="icon-button" data-close="settings-dialog" type="button" aria-label="Close settings">×</button></div><label for="receiver-picker">Receiver device</label><select id="receiver-serial" hidden aria-hidden="true" tabindex="-1"></select><div class="inline-field receiver-choice"><button id="receiver-picker" class="secondary picker-trigger" type="button" aria-haspopup="dialog" aria-controls="receiver-picker-dialog" aria-describedby="receiver-list-note"><span><strong id="receiver-choice-label">Choose a receiver</strong><small id="receiver-choice-detail">Connected to the Linux server</small></span><span aria-hidden="true">⌄</span></button><button id="receiver-refresh" class="secondary compact" type="button">Refresh devices</button></div><p id="receiver-list-note" class="hint" aria-live="polite"></p><p class="hint">Use one receiver at a time. Selection follows its unique USB serial across ports and hubs. A missing selected receiver is never replaced automatically. Changing the receiver preserves all button mappings and webhooks.</p><p id="receiver-settings-active" class="notice"></p><fieldset class="sensitivity-section"><legend>Reception sensitivity</legend>

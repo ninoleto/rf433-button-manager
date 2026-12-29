@@ -476,3 +476,13 @@ For scripts, read the current token locally into memory and use a TLS context
 that trusts the downloaded CA. Do not disable TLS verification, embed tokens in
 URLs/command arguments or automatically confirm an unreachable connection. See
 NETWORK.md for the browser flow and trust setup.
+
+## 0.5.0-dev.1 sensor observations
+
+GET /api/sensors returns an object keyed by model-ID-channel with current
+native readings or {}. Values contain model, id, channel, at, temperature_C,
+optional humidity, battery_ok, source, first_seen, count, stale and optional
+levels (including rssi_dbfs if available). GET /api/sensors?history=1 is
+management-only and adds estimates and a history array of timestamped
+measurements. The separately provisioned read-only credential authorizes only
+the queryless GET. See [Sensors](SENSORS.md) for limits and HA setup.

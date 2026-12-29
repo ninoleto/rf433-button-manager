@@ -48,6 +48,26 @@ async function hidden(locator) { await locator.waitFor({state: 'hidden', timeout
     await visible(page.locator('#demo-banner'));
     assert.match(await page.locator('#demo-banner').textContent(), /simulated/);
   });
+  await check('sensor estimates and native history fit both desktop and phone', async () => {
+    const now = Date.now();
+    const history = [0,1,2].map(n => ({at:new Date(now-(2-n)*600000).toISOString(), temperature_C:18+n, humidity:51-n}));
+    const fixture = {...history[2], history, source:'rtl_433', battery_ok:true, count:3};
+    const route = r => r.fulfill({json:{'Nexus-TH-17-1':fixture,'Nexus-TH-18-2':{...fixture,source:'estimate',stale:true}}});
+    await page.route('**/api/sensors?history=1',route);
+    await page.locator('#view-sensors').click();
+    await visible(page.locator('.sensor-card').first());
+    assert.equal(await page.locator('.sensor-card').count(),2);
+    assert.equal(await page.locator('.sensor-card canvas').count(),4);
+    assert.match(await page.locator('#sensor-list').innerText(),/Pulse estimate/);
+    for(const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:820});
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#main-content,.sensor-card,.app-navigation')].every(e=>e.scrollWidth<=e.clientWidth+2)));
+    }
+    await page.setViewportSize({width:1440,height:1100});
+    await page.locator('#view-remotes').click();
+    await page.unroute('**/api/sensors?history=1',route);
+    assert.equal(await page.locator('.sensor-card').count(),0);
+  });
   await check('create six-button remote and edit action', async () => {
     await page.locator('#remote-create-empty').click();
     await page.locator('#remote-button-count-plus').click();

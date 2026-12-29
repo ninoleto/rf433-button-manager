@@ -1,5 +1,7 @@
 # RF433 Button Manager
 
+**Development branch · 0.5.0-dev.1** — [Passive sensors and Home Assistant setup](docs/SENSORS.md) · [Upgrade and rollback](docs/UPGRADING.md). The stable download below remains 0.4.0.
+
 **Use 433 MHz wireless buttons and remotes to trigger Home Assistant automations.**
 
 RF433 Button Manager is an open-source Linux application that receives supported

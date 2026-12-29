@@ -45,6 +45,7 @@ async function harness() {
       if(url==='/api/manage/network/cancel') {network.pending=null;return {ok:true,json:async()=>({ok:true})};}
       if(url==='/api/manage/network/confirm') {network.config=network.pending.config;network.pending=null;return {ok:true,json:async()=>({ok:true})};}
       if(url==='/api/receivers') return scanError ? {ok:false,status:500,json:async()=>({error:'Scan unavailable'})} : {ok:true,json:async()=>({devices:structuredClone(devices)})};
+      if(url==='/api/sensors?history=1') return {ok:true,json:async()=>structuredClone(state.sensorFixture || {})};
       if(url==='/api/state') return {ok:true,json:async()=>structuredClone(state)};
       if(url==='/api/settings' && options.method==='PUT') state={...state,settings:JSON.parse(options.body)};
       else if(url==='/api/learn/start') state={...state,learning:session(),learning_notice:null,actions_paused:true};
@@ -499,4 +500,21 @@ test('selected-button diagnostics show unavailable levels honestly and reset wit
   await h.el('reception-reset').click();
   assert.equal(h.el('reception-count').textContent,'0');assert.equal(h.el('reception-signal').textContent,'Not available');
   assert.equal(h.el('button-name').value,'Unsaved name');assert.equal(h.calls.some(c=>c.method==='PUT'),false);
+});
+
+test('sensor navigation is read-only and preserves button drafts',async()=>{
+  const h=await harness();
+  await h.el('button-grid').children[0].click();
+  h.el('button-name').value='Unsaved draft'; await h.el('button-editor').emit('input');
+  h.set({sensorFixture:{'Nexus-T-18-1':{temperature_C:0,source:'estimate',battery_ok:false,at:new Date().toISOString(),count:1}}});
+  await h.el('view-sensors').click(); await h.flush();
+  assert.equal(h.root.dataset.view,'sensors');
+  assert.equal(h.el('sensor-list').children.length,1);
+  assert.match(JSON.stringify(h.el('sensor-list').children),/Pulse estimate/);
+  assert.match(JSON.stringify(h.el('sensor-list').children),/0.0 °C/);
+  assert.equal(h.calls.at(-1).method,'GET');
+  assert.equal(h.calls.at(-1).url,'/api/sensors?history=1');
+  await h.el('view-remotes').click();
+  assert.equal(h.el('sensor-list').children.length,0);
+  assert.equal(h.el('button-name').value,'Unsaved draft');
 });

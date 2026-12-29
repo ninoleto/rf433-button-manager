@@ -284,3 +284,23 @@ label.appearance-switch{display:flex;align-items:center;gap:20px;min-height:64px
 @media(max-width:540px){.receiver-choice{flex-direction:column}.receiver-choice #receiver-refresh{width:100%}}
 
 .action-fields{grid-template-columns:1fr}
+
+/* Environmental readings use the existing receiver and navigation. */
+:root{--sensor-blue:#83bafa}
+:root[data-theme=light]{--sensor-blue:#2862a2}
+#sensor-view,:root[data-view=sensors] #remote-view{display:none}
+:root[data-view=sensors] #sensor-view{display:block;max-width:1600px;margin:auto}
+#sensor-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;align-items:start}
+.sensor-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:clamp(14px,2vw,24px);min-width:0}
+.sensor-line,.sensor-meta{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.sensor-line h2{color:var(--text);font-size:17px;overflow-wrap:anywhere}
+.sensor-source{color:var(--accent)}
+.sensor-stale{color:var(--danger)}
+.sensor-values{display:flex;gap:12%;flex-wrap:wrap;margin:20px 0 14px}
+.sensor-values small{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.sensor-values strong{font-size:clamp(24px,3vw,34px);font-variant-numeric:tabular-nums}
+.sensor-meta{justify-content:flex-start;line-height:1.55}
+.sensor-card p.hint{margin:14px 0 0;line-height:1.5}
+.sensor-trend{border-top:1px solid var(--border);margin-top:16px;padding-top:14px}
+.sensor-trend strong{color:var(--text)}
+.sensor-trend canvas{display:block;width:100%;height:66px;margin:10px 0}
