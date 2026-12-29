@@ -137,6 +137,11 @@ func (a *App) ReceivePulse(generation uint64, packet receiver.PulsePacket) {
 	if generation == a.receiverApplied {
 		a.pulseStream = packet.Stream
 		a.recordNormalPulseLocked(generation, packet)
+		if l == nil && !a.captureSuppressed && generation == a.receiverGeneration {
+			if v, ok := pulseEstimate(packet); ok {
+				a.observeSensorLocked(v)
+			}
+		}
 	}
 	if l == nil || !l.Automatic || generation != l.CaptureGeneration {
 		// The supervisor finishes the old stream after restoration was requested.

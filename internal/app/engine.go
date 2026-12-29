@@ -10,9 +10,11 @@ import (
 	"time"
 )
 
-const Version = "0.4.0"
+const Version = "0.5.0-dev.1"
 
 type App struct {
+	sensorToken                         string
+	sensors                             map[string]*sensorSeries
 	reception                           ReceptionDiagnostics
 	recording                           *ReceptionRecording
 	pulseStream                         receiver.PulseStream
@@ -572,6 +574,14 @@ func (a *App) Receive(raw []byte) {
 	report := a.recordDecodedLocked(raw)
 	if a.receiver.State == "connected" {
 		a.lastDecodedAt = a.now().UTC().Format(time.RFC3339Nano)
+	}
+	if envelope.Model == "Nexus-T" || envelope.Model == "Nexus-TH" {
+		if v, ok := decodeSensor(raw); ok {
+			a.observeSensorLocked(v)
+			// Native weather reports are observations, never button commands.
+			a.recordDecisionLocked(report, "environmental_report", "", false)
+			return
+		}
 	}
 	original := append([]byte(nil), raw...)
 	var normalizeErr error

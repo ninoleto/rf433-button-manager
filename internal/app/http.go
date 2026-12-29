@@ -45,6 +45,9 @@ func (a *App) ManagedHandler(valid func(string) bool, static fs.FS, management h
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"status": "running", "version": Version})
 	})
+	mux.HandleFunc("GET /api/sensors", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, a.sensorSnapshot(r.URL.Query().Get("history") == "1"))
+	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, a.State()) })
 	handle := func(pattern string, fn func(http.ResponseWriter, *http.Request) (any, error)) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
@@ -197,7 +200,7 @@ func (a *App) ManagedHandler(valid func(string) bool, static fs.FS, management h
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || valid == nil || !valid(provided) {
+			if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") || valid == nil || (!valid(provided) && !a.sensorReader(r, provided)) {
 				writeJSON(w, 401, map[string]string{"error": "Management token required"})
 				return
 			}
