@@ -1,0 +1,101 @@
+name: Publish verified Linux and HACS v0.5.0
+on:
+  push:
+    branches: [develop]
+    paths: [.github/workflows/publish-050.yml]
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'ninoleto/rf433-button-manager' && github.event.before == 'a11f2c029e8690b5909c57ce5f7da64c62832972'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: a11f2c029e8690b5909c57ce5f7da64c62832972
+      LINUX: '52627705156'
+      HA: '52627705196'
+      ZIP: rf433-button-manager-0.5.0-linux-amd64.zip
+      DIGEST: '4167338d23cf444a434a8d0b55ec86cebb54cdb623c7ba9fcd6f034d177ea26f'
+    steps:
+      - name: Require both successful tests, unchanged tags and matching main
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/commits/$GITHUB_SHA" --jq '.parents[0].sha')" = "$TARGET"
+          test "$(gh api "$api/commits/main" --jq .sha)" = "$TARGET"
+          for id in "$LINUX" "$HA"; do
+            result=$(gh api "$api/actions/runs/$id" --jq '[.head_sha, .head_branch, .event, .conclusion] | join(" ")')
+            test "$result" = "$TARGET develop push success"
+            echo "Passed $id on $TARGET"
+          done
+          test "$(gh api "$api/releases/latest" --jq .tag_name)" = v0.4.0
+          test "$(gh api "$api/commits/v0.4.0" --jq .sha)" = fae127bd0b2074fd6ceff3f68f1cafe35e1f1be7
+          test "$(gh api "$api/commits/v0.4.2" --jq .sha)" = e57cb24ec1caff6b56a4c7dc4aa14599dbcbc870
+          test "$(gh api "$api/git/matching-refs/tags/v0.5.0" --jq 'map(select(.ref == "refs/tags/v0.5.0")) | length')" = 0
+          test "$(gh api "$api/releases?per_page=100" --jq 'map(select(.tag_name == "v0.5.0")) | length')" = 0
+      - name: Verify the tested package without executing it
+        run: |
+          set -euo pipefail
+          gh run download "$LINUX" --repo "$GITHUB_REPOSITORY" -n rf433-linux-amd64
+          echo "$DIGEST  $ZIP" | sha256sum -c -
+          test "$(cat "$ZIP.sha256")" = "$DIGEST  $ZIP"
+          test "$(unzip -p "$ZIP" rf433-button-manager/release.json | jq -r '[.commit,.version] | join(" ")')" = "$TARGET 0.5.0"
+          test "$(unzip -p "$ZIP" rf433-button-manager/custom_components/rf433_button_manager/manifest.json | jq -r .version)" = 0.5.0
+          test "$(unzip -p "$ZIP" rf433-button-manager/hacs.json | jq -r .name)" = 'RF433 Button Manager'
+      - name: Publish both components as one regular release
+        run: |
+          set -euo pipefail
+          gh release create v0.5.0 "$ZIP" "$ZIP.sha256" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --latest=true \
+            --title "RF433 Button Manager 0.5.0 · Linux and Home Assistant" --notes-file - <<'NOTES'
+          **One version for the Linux app and the Home Assistant integration.** Use a 433.92 MHz remote to trigger a webhook or share selected sensor readings with Home Assistant.
+
+          [First installation](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/docs/GETTING-STARTED.md) · [Update and rollback](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/docs/UPGRADING.md) · [HACS setup](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/docs/HOME_ASSISTANT.md) · [Changelog](https://github.com/ninoleto/rf433-button-manager/blob/v0.5.0/CHANGELOG.md)
+
+          ### Which download do I need?
+
+          - **Linux receiver** · Download `rf433-button-manager-0.5.0-linux-amd64.zip` and `rf433-button-manager-0.5.0-linux-amd64.zip.sha256` below. Skip the automatic source archives. Use a 64-bit Intel or AMD Linux PC with systemd, udev, a compatible RTL-SDR receiver and a separate installation of `rtl_433`. The first-login token is in `/var/lib/rf433-button-manager/management.token` on that PC. Keep it private.
+          - **Home Assistant sensors** · With Home Assistant 2026.12 or later, open **HACS → Browse → Add from link** and paste `https://github.com/ninoleto/rf433-button-manager`. Download **v0.5.0**, restart Home Assistant and add the integration under **Settings → Devices & services**. Use **Sensors → Home Assistant** in RF433 for the separate read-only sensor token. No YAML required.
+          - **Existing users** · Update Linux and HACS separately. Keep your buttons, webhook URLs, sensor token and export names. Buttons work without HACS.
+
+          ### What changed?
+
+          Discover nearby signals, view up to 24 hours of in-memory readings and choose what to share. Supported fields include temperature probes, humidity, wind, rain, pressure, depth, air quality, electricity and explicit contact, motion and leak states. The binary battery label is now **Battery status**.
+
+          The maintainer observed Emax and Nexus readings during development on Zorin OS with an RTL-SDR. Other sensor types have software test coverage. Actual device support varies. Occasional missed button presses have been observed. Polling can miss brief changes. Do not rely on these signals for safety or security.
+
+          ### Verification
+
+          Linux ZIP SHA-256 · `4167338d23cf444a434a8d0b55ec86cebb54cdb623c7ba9fcd6f034d177ea26f`
+
+          [Source commit](https://github.com/ninoleto/rf433-button-manager/commit/a11f2c029e8690b5909c57ce5f7da64c62832972) · [Linux tests and rebuild](https://github.com/ninoleto/rf433-button-manager/actions/runs/52627705156) · [Home Assistant runtime tests](https://github.com/ninoleto/rf433-button-manager/actions/runs/52627705196)
+          NOTES
+      - name: Verify public downloads and HACS version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          for n in {1..15}; do
+            latest=$(gh api "$api/releases/latest" --jq .tag_name)
+            hacs=$(gh api "$api/releases?per_page=30" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name')
+            echo "GitHub Latest = $latest, first regular release = $hacs"
+            if [[ "$latest" = v0.5.0 && "$hacs" = v0.5.0 ]]; then break; fi
+            sleep 4
+          done
+          test "$latest" = v0.5.0
+          test "$hacs" = v0.5.0
+          test "$(gh api "$api/commits/v0.5.0" --jq .sha)" = "$TARGET"
+          test "$(gh api "$api/contents/custom_components/rf433_button_manager/manifest.json?ref=v0.5.0" --jq .content | base64 -d | jq -r .version)" = 0.5.0
+          gh release view v0.5.0 --repo "$GITHUB_REPOSITORY" --json url,isPrerelease,isDraft,assets --jq '[.url,.isPrerelease,.isDraft,.assets[].name]'
+          unset GH_TOKEN
+          mkdir public
+          cd public
+          for asset in "$ZIP" "$ZIP.sha256"; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.5.0/$asset" -o "$asset"
+            cmp "../$asset" "$asset"
+          done
+          sha256sum -c "$ZIP.sha256"
+          echo "Anonymous downloads match tested assets at $TARGET"
