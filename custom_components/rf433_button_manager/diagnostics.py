@@ -1,4 +1,4 @@
-"""No station names, URLs, credentials, timestamps or raw readings."""
+"""No sensor names, URLs, credentials, timestamps or raw readings."""
 
 from .const import CONF_INTERVAL, CONF_PRUNE, DEFAULT_INTERVAL
 

@@ -114,6 +114,27 @@ async def test(root):
         assert rows()["garden:temperature_C"].entity_id == original
         assert len(rows()) == 26, list(rows())
         print("PASS stale data, restart, recovery and all measurement types")
+        from custom_components.rf433_button_manager.const import LIMITS
+        from custom_components.rf433_button_manager.sensor import DESCRIPTIONS
+        assert set(DESCRIPTIONS) == set(LIMITS) | {"at"}
+        feed["lab"] = {k: max(low, 0) for k, (low, high) in LIMITS.items()}
+        feed["lab"].update(at=SAMPLE["at"], stale=False, water_leak=False,
+                           contact_open=True, motion_detected=False, battery_ok=True)
+        await poll()
+        def lab_state(k):
+            return hass.states.get(rows()["lab:" + k].entity_id).state
+        assert all(lab_state(k) not in ("unknown", "unavailable") for k in LIMITS)
+        assert [lab_state(k) for k in ("contact_open", "motion_detected", "water_leak")] == ["on", "off", "off"]
+        feed["lab"].update(contact_open=False, water_leak=True, motion_detected=True)
+        await poll()
+        assert [lab_state(k) for k in ("contact_open", "motion_detected", "water_leak")] == ["off", "on", "on"]
+        feed["lab"] = {"stale": True}
+        await poll()
+        assert lab_state("water_leak") == "unavailable"
+        assert rows()["garden:temperature_C"].entity_id == original
+        del feed["lab"]
+        await poll(3)
+        print("PASS expanded numeric and binary sensors, stale states, stable IDs")
         del feed["deck"]
         await poll(2)
         assert len(rows()) == 26

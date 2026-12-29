@@ -33,11 +33,27 @@ class TestInputs(unittest.TestCase):
 
     def test_credentials(self):
         key = "a" * 64
-        for line in (key, f"Bearer {key}", f'rf433_weather_auth: "Bearer {key}"'):
+        for line in (f'rf433_sensor_auth: "Bearer {key}"', key, f"Bearer {key}", f'rf433_weather_auth: "Bearer {key}"'):
             self.assertEqual(parse_key(line), key)
         for invalid in ("", key[:-1], key + "0", "wrong: " + key, key + "\nX: y"):
             with self.assertRaises(InvalidKey):
                 parse_key(invalid)
+
+    def test_extended_types(self):
+        stamp = datetime.now(timezone.utc).isoformat()
+        raw = {"at": stamp, "stale": False, "contact_open": False, "motion_detected": 1,
+               "water_leak": "yes", "power_W": 0, "depth_cm": -1, "battery_pct": 101,
+               "energy_kWh": 21.3, "temperature_1_C": 210, "temperature_2_C": 0,
+               "pressure_kPa": 210, "command": 1, "id": 100}
+        data = parse_feed({"garage": raw})["garage"]
+        self.assertIs(data["contact_open"], False)
+        self.assertEqual(data["power_W"], 0)
+        self.assertEqual(data["energy_kWh"], 21.3)
+        self.assertEqual(data["temperature_1_C"], 210)
+        self.assertEqual(data["temperature_2_C"], 0)
+        self.assertEqual(data["pressure_kPa"], 210)
+        for field in ("motion_detected", "water_leak", "depth_cm", "battery_pct", "command", "id"):
+            self.assertNotIn(field, data)
 
     def test_feed(self):
         for invalid in ([], {"a": {}}, {"a": {"stale": False}}, {"bad key": {"stale": True}},

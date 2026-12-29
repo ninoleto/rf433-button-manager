@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
-from .const import LIMITS
+from .const import BINARY_KEYS, LIMITS
 
 
 class FeedError(Exception):
@@ -24,7 +24,7 @@ class InvalidKey(FeedError):
 
 
 class WrongScope(FeedError):
-    """This key can read more than the weather feed."""
+    """This key can read more than the sensor feed."""
 
 
 class CertificateError(FeedError):
@@ -34,7 +34,7 @@ class CertificateError(FeedError):
 def parse_key(value: str) -> str:
     """Accept the full copy-once line from dev.2, a bearer value or the key."""
     match = re.fullmatch(
-        r"""(?:rf433_weather_auth:\s*)?["']?(?:Bearer\s+)?([0-9a-f]{64})["']?""",
+        r"""(?:rf433_(?:weather|sensor)_auth:\s*)?["']?(?:Bearer\s+)?([0-9a-f]{64})["']?""",
         value.strip(),
     )
     if not match:
@@ -100,14 +100,15 @@ def parse_feed(raw: object) -> dict:
             val = item.get(field)
             if type(val) in (float, int) and low <= val <= high:
                 record[field] = val
-        if type(item.get("battery_ok")) is bool:
-            record["battery_ok"] = item["battery_ok"]
+        for field in BINARY_KEYS:
+            if type(item.get(field)) is bool:
+                record[field] = item[field]
         result[alias] = record
     return result
 
 
 class WeatherClient:
-    """A single station feed with a restricted read-only credential."""
+    """A local sensor feed with a restricted read-only credential."""
 
     def __init__(self, session, url, key, context=True):
         self.session = session
@@ -124,7 +125,7 @@ class WeatherClient:
                     allow_redirects=False, ssl=self._context,
                 ) as response:
                     if check_scope:
-                        # dev.2 limits the weather key to GET with no query string.
+                        # dev.2 limits the sensor key to GET with no query string.
                         if response.status == 200:
                             raise WrongScope
                         if response.status != 401:

@@ -1,7 +1,7 @@
 # RF433 Button Manager
 
-> **Home Assistant integration v0.4.1** · [Set up weather sensors with HACS](docs/HOME_ASSISTANT.md).
-> Requires a manager with the weather feed (Linux 0.5.0-dev.2 or later).
+> **Home Assistant integration v0.4.2** · [Set up RF sensors with HACS](docs/HOME_ASSISTANT.md).
+> Requires a manager with the sensor feed (Linux 0.5.0-dev.2 or later, dev.4 for expanded measurements).
 > The Linux installation instructions below cover the separate button service.
 
 **Use 433 MHz wireless buttons and remotes to trigger Home Assistant automations.**

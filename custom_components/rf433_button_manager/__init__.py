@@ -1,4 +1,4 @@
-"""GUI-only integration for the read-only RF433 weather interface."""
+"""GUI-only integration for the read-only RF433 sensor interface."""
 
 from datetime import timedelta
 import logging
@@ -34,11 +34,11 @@ async def async_setup_entry(hass, entry):
         try:
             return await client.read()
         except InvalidKey as err:
-            raise ConfigEntryAuthFailed("Replace the RF433 weather token") from err
+            raise ConfigEntryAuthFailed("Replace the RF433 sensor token") from err
         except CertificateError as err:
             raise UpdateFailed("Check the RF433 certificate in Reconfigure") from err
         except FeedError as err:
-            raise UpdateFailed("RF433 weather service unavailable or invalid") from err
+            raise UpdateFailed("RF433 sensor service unavailable or invalid") from err
 
     coordinator = DataUpdateCoordinator(
         hass, _LOGGER, config_entry=entry, name=DOMAIN, update_method=update,

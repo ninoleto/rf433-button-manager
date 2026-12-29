@@ -5,10 +5,10 @@
     "@ninoleto"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/ninoleto/rf433-button-manager/blob/v0.4.1/docs/HOME_ASSISTANT.md",
+  "documentation": "https://github.com/ninoleto/rf433-button-manager/blob/v0.4.2/docs/HOME_ASSISTANT.md",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/ninoleto/rf433-button-manager/issues",
   "requirements": [],
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

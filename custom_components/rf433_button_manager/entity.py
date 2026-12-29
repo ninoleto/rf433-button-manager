@@ -1,4 +1,4 @@
-"""Synchronize the station inventory, preserving names across source changes."""
+"""Synchronize the sensor inventory, preserving names across source changes."""
 
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -89,7 +89,7 @@ class WeatherEntity(CoordinatorEntity):
             identifiers={(DOMAIN, station)},
             name="RF " + alias.replace("_", " ").title(),
             manufacturer="RF433 Button Manager",
-            model="Shared weather station",
+            model="Shared RF sensor",
         )
 
     @property
