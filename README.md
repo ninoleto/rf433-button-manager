@@ -12,7 +12,9 @@ Many wireless sensors broadcast their measurements at regular intervals. Once RF
 
 Buttons use **Learn signal** so the app knows which press should trigger an action. Sensors send the measurement itself, so you can skip that step.
 
-Depending on the devices within range, RF433 Button Manager can display readings from these devices.
+### Which devices can it detect?
+
+RF433 Button Manager can display readings from compatible models in these categories.
 
 - Weather stations
 - Wireless thermometers and humidity sensors
