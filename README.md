@@ -1,10 +1,41 @@
 # RF433 Button Manager
 
-**v0.5.0 adds native Home Assistant integration for sensors only.** RF433 Button Manager started as a way to turn a wireless button press into a Home Assistant action. The same USB receiver can pick up an outdoor thermometer, too. Now you can put that temperature on your dashboard without writing YAML or adding a second receiver.
+## What's new in v0.5.0?
 
-**Sensors** use the new integration, installed through Home Assistant Marketplace (HACS). You choose which readings to share. You can also keep them in the Linux app and view them in your browser.
+RF433 Button Manager was originally designed to receive signals from wireless 433 MHz buttons and remotes and use them to trigger Home Assistant automations.
 
-**Buttons and remotes still use webhooks.** A webhook is a private address that starts an automation when you press a button. Your existing setup can stay as it is. **Native button support is planned for a future release.**
+**Version 0.5.0 adds automatic sensor discovery and native Home Assistant integration for sensors.** The same USB receiver you use for buttons can now pick up readings from compatible sensors. For example, you can see the temperature from an outdoor thermometer on your kitchen tablet.
+
+### No pairing or learning required for sensors
+
+Many wireless sensors broadcast their measurements at regular intervals. Once RF433 Button Manager is running, open **Sensors → Readings** and wait for the next transmission. Supported readings appear automatically. You may even discover nearby sensors you didn't know existed.
+
+Buttons use **Learn signal** so the app knows which press should trigger an action. Sensors send the measurement itself, so you can skip that step.
+
+Depending on the devices within range, RF433 Button Manager can display readings from these devices.
+
+- Weather stations
+- Wireless thermometers and humidity sensors
+- Wind and rain sensors
+- Soil moisture sensors
+- Tire pressure monitoring systems (TPMS)
+- Electricity and energy monitors
+- Air quality sensors
+- Water leak, motion and door contact sensors
+
+The receiver listens on **433.92 MHz**. The separately installed `rtl_433` program decodes the signals. A device can appear in **Discovery** even when its readings are unsupported.
+
+### Native Home Assistant integration
+
+Install the integration through **Home Assistant Marketplace (HACS)** to put sensor readings on your dashboard or use them in automations. You can give each sensor a recognizable name and choose individual measurements to share, such as temperature and humidity. No YAML or MQTT broker is required.
+
+**Discovery is automatic. Sharing is optional.** You can keep all readings in the Linux app and view them in your browser.
+
+### What about my existing buttons?
+
+**The native Home Assistant integration currently supports sensors only.** Buttons and remotes still use webhooks. A webhook is a private address that starts an automation when you press a button. Your existing buttons and automations keep working without relearning or reconfiguration.
+
+Native support for wireless buttons and remotes is planned for a future release.
 
 ## Choose your setup
 
