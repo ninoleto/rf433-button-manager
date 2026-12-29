@@ -4,40 +4,60 @@
 
 RF433 Button Manager was originally designed to receive signals from wireless 433 MHz buttons and remotes and use them to trigger Home Assistant automations.
 
-**Version 0.5.0 adds automatic sensor discovery and native Home Assistant integration for sensors.** The same USB receiver you use for buttons can now pick up readings from compatible sensors. For example, you can see the temperature from an outdoor thermometer on your kitchen tablet.
+**Version 0.5.0 expands the application's capabilities beyond buttons and remotes by introducing automatic sensor discovery and native Home Assistant integration for sensors.**
 
-### No pairing or learning required for sensors
+RF433 Button Manager can now receive, decode and display measurements from compatible devices that transmit sensor data over 433 MHz, using the same USB receiver already used for wireless buttons.
 
-Many wireless sensors broadcast their measurements at regular intervals. Once RF433 Button Manager is running, open **Sensors → Readings** and wait for the next transmission. Supported readings appear automatically. You may even discover nearby sensors you didn't know existed.
-
-Buttons use **Learn signal** so the app knows which press should trigger an action. Sensors send the measurement itself, so you can skip that step.
-
-### Which devices can it detect?
-
-RF433 Button Manager can display readings from compatible models in these categories.
+Depending on the devices within reception range, the application can receive data from:
 
 - Weather stations
 - Wireless thermometers and humidity sensors
 - Wind and rain sensors
 - Soil moisture sensors
-- Tire pressure monitoring systems (TPMS)
+- Tire pressure sensors (TPMS)
 - Electricity and energy monitors
 - Air quality sensors
 - Water leak, motion and door contact sensors
+- Other compatible devices supported by `rtl_433`
 
-The receiver listens on **433.92 MHz**. The separately installed `rtl_433` program decodes the signals. A device can appear in **Discovery** even when its readings are unsupported.
+### No pairing. No learning. No additional receiver.
+
+Unlike wireless buttons, sensors do not require a learning procedure.
+
+Many wireless sensors periodically broadcast their measurements over radio. RF433 Button Manager listens for these transmissions, identifies compatible sensor data and automatically displays the available readings in the **Sensors** tab.
+
+Simply connect your receiver, start the application and wait for compatible transmissions to arrive.
+
+You may even discover nearby sensors you didn't know existed.
 
 ### Native Home Assistant integration
 
-Install the integration through **Home Assistant Marketplace (HACS)** to put sensor readings on your dashboard or use them in automations. You can give each sensor a recognizable name and choose individual measurements to share, such as temperature and humidity. No YAML or MQTT broker is required.
+Version 0.5.0 introduces native Home Assistant integration through **HACS / Marketplace**.
 
-**Discovery is automatic. Sharing is optional.** You can keep all readings in the Linux app and view them in your browser.
+From the RF433 Button Manager dashboard, you can:
+
+- Discover available sensors automatically.
+- Choose which sensors to share with Home Assistant.
+- Select individual measurements to share.
+- Give each sensor a recognizable name.
+- Display live readings on your Home Assistant dashboards.
+- Use sensor readings in your automations.
+
+No MQTT broker, YAML configuration or additional USB receiver is required.
+
+Sensor discovery is automatic. Sharing with Home Assistant is entirely optional and under your control.
 
 ### What about my existing buttons?
 
-**The native Home Assistant integration currently supports sensors only.** Buttons and remotes still use webhooks. A webhook is a private address that starts an automation when you press a button. Your existing buttons and automations keep working without relearning or reconfiguration.
+Your existing buttons, remotes and webhook automations continue working exactly as before. No relearning or reconfiguration is required.
 
-Native support for wireless buttons and remotes is planned for a future release.
+**Native Home Assistant integration currently supports sensors only.** Native support for wireless buttons and remotes is planned for a future release.
+
+### Compatibility
+
+RF433 Button Manager currently listens on **433.92 MHz** and uses the open-source `rtl_433` decoder. Device compatibility depends on the transmission format, available decoders and supported measurements.
+
+Not every 433 MHz device can be decoded, and not every detected transmission represents a supported sensor.
 
 ## Choose your setup
 
