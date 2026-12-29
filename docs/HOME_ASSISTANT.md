@@ -1,6 +1,6 @@
 # Show RF433 sensors in Home Assistant
 
-You need a running [Linux manager v0.5.0](GETTING-STARTED.md), **Home Assistant 2026.12 or later**, [HACS installed](https://www.hacs.xyz/docs/use/download/download/) and a Home Assistant administrator account. Keep both dashboards open. The integration reads selected sensor values. [Buttons use webhooks](GETTING-STARTED.md#learn-a-button-and-connect-home-assistant) and work independently.
+You need a running [Linux manager v0.5.0](GETTING-STARTED.md), **Home Assistant 2026.12 or later**, and a Home Assistant administrator account with access to [Marketplace](https://www.home-assistant.io/integrations/marketplace/) (formerly HACS). Keep both dashboards open. The integration reads selected sensor values. [Buttons use webhooks](GETTING-STARTED.md#learn-a-button-and-connect-home-assistant) and work independently.
 
 **Already connected?** [Update in place](UPGRADING.md#update-home-assistant-sensors). To add another sensor, repeat step 1 with a different name. The existing connection picks it up automatically, usually within 30 seconds.
 
@@ -14,7 +14,7 @@ You need a running [Linux manager v0.5.0](GETTING-STARTED.md), **Home Assistant 
 
 ## 2. Home Assistant · Download the integration
 
-In **HACS → Browse → Add from link**, paste this exact address into **GitHub link**.
+In Home Assistant, open **Settings → Marketplace → Add from link**. If your menu says **HACS**, open **HACS → Browse → Add from link**. Connect GitHub if prompted. Paste this exact address into **GitHub link**.
 
 ```text
 https://github.com/ninoleto/rf433-button-manager
@@ -22,11 +22,11 @@ https://github.com/ninoleto/rf433-button-manager
 
 Click **Add**. Choose **Integration** if asked. Older versions use **HACS → ⋮ → Custom repositories**. A link starting with `my.home-assistant.io` belongs in a browser address bar. HACS expects the GitHub address above.
 
-Open **RF433 Button Manager**, choose **Download**, select **v0.5.0** and confirm. When ready, choose **Settings → System → Power → Restart Home Assistant**. Wait for Home Assistant to return and refresh the browser.
+Open **RF433 Button Manager**, select **Install** or **Download**, check **v0.5.0** and confirm. If the connection screen opens, continue with step 3. If prompted to restart, choose **Settings → System → Power → Restart Home Assistant**. Wait for Home Assistant to return and refresh the browser.
 
 ## 3. Connect the two dashboards
 
-1. **Home Assistant** · Open **Settings → Devices & services → Add integration**. Search for **RF433 Button Manager** and select it. If prompted for an address, [choose the address below](#a-manager-on-a-different-computer).
+1. **Home Assistant** · If the connection screen is closed, open **Settings → Devices & services → Add integration**. Search for **RF433 Button Manager** and select it. If prompted for an address, [choose the address below](#a-manager-on-a-different-computer).
 2. **RF433** · Under **Sensors → Home Assistant**, click **Create read-only token** and **Copy token**. The value appears once. If you have an active token, reuse it. **Replace token** invalidates the old token for every connected client.
 3. **Home Assistant** · Paste into **Read-only sensor token** and submit. Use only the sensor token. Keep your RF433 management login and webhook URLs private.
 4. **RF433** · Click **Hide and clear**. One sensor token covers all saved exports.

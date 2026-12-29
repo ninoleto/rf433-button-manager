@@ -1,174 +1,90 @@
-# Install RF433 Button Manager v0.5.0
+# Install RF433 Button Manager v0.5.0 on Linux
 
-**Already have the app?** Follow [Update an existing installation](UPGRADING.md) instead. A first installation needs a Linux terminal. Once the service is running, use your browser to set up buttons and sensors.
-
-1. Plug the receiver into your Linux computer. [Check the decoder](#install-the-required-decoder).
-2. [Download and unpack](#download-and-unpack) the two Linux release files, then [install the service](#first-installation).
-3. [Open the dashboard](#open-the-interface) and [log in](#find-your-management-token-and-log-in).
-4. Pick [buttons](#learn-a-button-and-connect-home-assistant), [local sensor readings](SENSORS.md), [Home Assistant sensors](HOME_ASSISTANT.md) or any combination.
+**Already have RF433 Button Manager?** [Follow the update guide](UPGRADING.md) to keep your current setup. If you already see **Connected** in v0.5.0, go straight to [sensors](HOME_ASSISTANT.md) or [buttons](#learn-a-button-and-connect-home-assistant).
 
 ## Before you start
 
-The receiver computer needs two programs. Home Assistant is optional for local readings. For button actions in this guide we use an existing Home Assistant installation.
+Use the computer where you’ll plug in the **RTL-SDR USB radio receiver**. It needs to stay on while you use your buttons and sensors. Fit the antenna and plug in the receiver. If another program is already using it, [check receiver access](OPERATIONS.md) before continuing.
 
-| Item | What it does | Where it belongs |
-| --- | --- | --- |
-| RTL-SDR receiver and antenna | Receives the radio transmission from a wireless button or sensor. | Plugged into an always-on Linux x86_64 computer. |
-| `rtl_433` | Reads the receiver and decodes supported transmissions into data. | Installed first, on that same Linux computer. |
-| RF433 Button Manager | Gives you a browser interface, learns buttons, remembers assignments and sends webhook requests and displays sensor readings. It starts and manages `rtl_433`. | Installed second, on that same Linux computer. |
-| Home Assistant | Runs your automations and can show sensor values on a dashboard. | Already running on that computer or another machine on the same home network. |
-| Web browser | Displays the setup and management screens. | Your PC or phone. |
+You’ll install two programs on that computer.
 
-For example, Home Assistant can stay on your Raspberry Pi while a separate Linux
-mini PC handles the USB receiver. You would install both `rtl_433` and RF433 Button
-Manager on the mini PC. **You do not need to install Home Assistant again.** The
-supplied app ZIP is for x86_64 PCs (64-bit Intel/AMD); it is not an ARM/Raspberry Pi
-application package.
+1. **[rtl_433](https://github.com/merbanan/rtl_433)** reads the radio signals. You install it separately.
+2. **RF433 Button Manager** starts `rtl_433` and gives you a page in your browser where you can learn buttons and see readings.
 
-The Linux computer needs **systemd** (which runs the app in the background) and
-**udev** (which manages USB-device permissions). The supplied installer uses both.
-It also needs **Python 3** to run the update helper and **unzip** to unpack the ZIP.
-The ZIP already contains the built application; installing it does not require Go,
-Node.js, Docker or compiling source code.
+You can view readings without Home Assistant. For automations or a Home Assistant dashboard, use your existing Home Assistant installation, even if it runs on another computer.
 
-In this guide, **Linux terminal** means the command window on the computer with
-the receiver, or an SSH connection to that computer. Do not paste Linux installation
-commands into Home Assistant's automation editor. If you are using a Windows
-terminal, first connect to the Linux computer by SSH; the commands then run there.
-You need a Linux account allowed to use `sudo`, which requests administrator access.
+**Prefer guided help?** [Copy the instructions for Gemini, ChatGPT or another assistant](AI-INSTALL.md). Keep your passwords and login codes private.
 
-First-time setup goes in this order: install/check `rtl_433`, unpack our app,
-install it, open its interface, log in, then set up a button or sensor. Existing
-users should follow [Update an existing installation](#update-an-existing-installation).
+## Open Terminal
 
-### Install the required decoder
+On Ubuntu or Zorin OS, press **Ctrl + Alt + T**. This opens a window called Terminal. If you manage this computer remotely, connect to it over SSH first. Use the same terminal for every box below.
 
-**Our app does not include `rtl_433`. Install it on the same Linux computer as the
-USB RTL-SDR**, before installing RF433 Button Manager. If it is already installed
-and working, keep that setup; an app update does not require a decoder upgrade.
+Copy one box, paste it into Terminal with **Ctrl + Shift + V** and press **Enter**. Wait until you can type again before continuing. If you see an error, stop at that step.
 
-In the Linux terminal, check whether it is already installed:
-
-```sh
-command -v rtl_433
+```bash
+uname -sm
 ```
 
-If this prints `/usr/bin/rtl_433`, continue with the version check below. If it
-prints nothing, install the missing program. On Debian/Ubuntu-based systems, the
-[upstream installation instructions](https://github.com/merbanan/rtl_433#installation)
-use this command, which you run in the **same Linux terminal**:
+Look for **Linux x86_64**. This download is for 64-bit Intel or AMD computers running Linux with systemd and udev. If you see `aarch64` or `armv7l`, stop here. You can keep Home Assistant on your Raspberry Pi and connect the receiver to a compatible Linux PC.
 
-```sh
-sudo apt install rtl-433
+## Install the required decoder
+
+On **Ubuntu or Zorin OS**, run the following to install the radio decoder and the tools used in this guide. This leaves already installed versions in place. If asked, type your Linux password and press **Enter**. Nothing appears while you type the password. Review the list of packages and press **Y** and **Enter** to continue if it looks right.
+
+```bash
+sudo apt update && sudo apt install --no-upgrade rtl-433 curl unzip python3
 ```
 
-`sudo` may ask for your Linux password; no characters appearing while you type
-is normal. Review the package manager's prompt before accepting installation.
-If it cannot find the package, refresh its package list with `sudo apt update`
-and try again. For other Linux distributions, use the upstream installation guide.
+On other distributions, check the [decoder installation instructions](https://github.com/merbanan/rtl_433#installation) for your system and make sure `curl`, `unzip` and Python 3 are installed. The fresh installer expects the decoder at `/usr/bin/rtl_433`.
 
-The package name in the install command is `rtl-433` (hyphen). The installed
-program is called `rtl_433` (underscore). These are two names for the same decoder,
-not two different programs. Confirm its location and version:
+Check that it works.
 
-```sh
-command -v rtl_433
-rtl_433 -c /dev/null -V
+```bash
+/usr/bin/rtl_433 -c /dev/null -V
 ```
 
-A fresh installation with our supplied installer expects `/usr/bin/rtl_433`.
-The second command should print a version number; it does not start listening to
-the receiver. If the location is different or either check fails, resolve that
-before running our installer; see [operations](OPERATIONS.md). Our physical tests
-used version 23.11. Other distributions/package versions need verification.
-
-Also check the two setup tools:
-
-```sh
-command -v python3
-command -v unzip
-```
-
-Each should print a path. On Debian/Ubuntu-based systems, install a missing tool
-with `sudo apt install python3` or `sudo apt install unzip`, respectively.
-
-After our app is installed, **it starts `rtl_433` for you**. Do not leave a separate
-radio-decoding command or another SDR application using the same USB receiver.
-If another service already uses it, identify that service and arrange its handover
-first; do not stop unrelated services blindly.
-
-### What is needed in Home Assistant?
-
-**Sensors only?** Skip the button automation below. Continue to [Download and unpack](#download-and-unpack). Once logged in, follow the [HACS guide](HOME_ASSISTANT.md) to share readings.
-
-**Buttons** · You need **Home Assistant already running**, with a saved automation using its
-built-in **Webhook** trigger. Home Assistant can be on another computer, NAS or
-Raspberry Pi on the same local network; it does not need to be installed on the
-Linux receiver computer. Our app must be able to reach the webhook URL.
-
-An **automation** is the instruction you create in Home Assistant, such as "when
-this request arrives, turn on the hallway light." Its **webhook URL** is the
-private web address that receives that request. Our app recognizes the radio
-button and sends the request; Home Assistant controls the light. The light must
-already work in Home Assistant before this example can control it.
-
-If you do not have Home Assistant yet, set it up separately using its
-[installation guide](https://www.home-assistant.io/installation/). Our installer
-does not install Home Assistant, and our app is not a Home Assistant add-on.
-
-No extra Home Assistant add-on, custom integration, HACS component or MQTT broker
-is needed for this connection. You do not need a Home Assistant access token:
-the webhook URL itself must be kept private. This method triggers an automation;
-it does not automatically create RF devices/entities in Home Assistant. See
-[Home Assistant's webhook documentation](https://www.home-assistant.io/docs/automation/trigger/#webhook-trigger).
+You should see a version number. The package name uses a hyphen (`rtl-433`), while the program uses an underscore (`rtl_433`). If the file is missing, [resolve that first](AI-INSTALL.md#interpret-the-results). Once installed, RF433 Button Manager will start the decoder. You don’t need to run another copy.
 
 ## Download and unpack
 
-1. Open [release v0.5.0](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.5.0). For an existing installation, use [UPGRADING.md](UPGRADING.md)
-   instead of the first-installation procedure below.
-2. Obtain both files:
-   - **rf433-button-manager-0.5.0-linux-amd64.zip** — the application, source and documentation.
-   - **rf433-button-manager-0.5.0-linux-amd64.zip.sha256** — its integrity checksum.
-3. Put both files in the same folder on the Linux computer where the app will run.
-   GitHub's automatic **Source code** downloads do not contain the prebuilt executable.
-4. Open a terminal in that folder and run:
+The next box downloads `rf433-button-manager-0.5.0-linux-amd64.zip` and `rf433-button-manager-0.5.0-linux-amd64.zip.sha256` from [release v0.5.0](https://github.com/ninoleto/rf433-button-manager/releases/tag/v0.5.0). It checks the download, opens it in a new folder and shows what the installer will change. You can skip the files under **Assets** on GitHub.
 
 ```bash
-sha256sum -c rf433-button-manager-0.5.0-linux-amd64.zip.sha256 &&
-rfb_dir=$(mktemp -d "$HOME/rf433-install.XXXXXX") &&
-unzip -q rf433-button-manager-0.5.0-linux-amd64.zip -d "$rfb_dir" &&
-cd "$rfb_dir/rf433-button-manager" &&
+folder=$(mktemp -d "$HOME/rf433-install.XXXXXX") &&
+cd "$folder" &&
+file=rf433-button-manager-0.5.0-linux-amd64.zip &&
+url=https://github.com/ninoleto/rf433-button-manager/releases/download/v0.5.0 &&
+curl -fLO "$url/$file" &&
+curl -fLO "$url/$file.sha256" &&
+sha256sum -c "$file.sha256" &&
+unzip -q "$file" &&
+cd rf433-button-manager &&
 sha256sum --quiet -c SHA256SUMS &&
-./bin/rf433-button-manager --version
+./bin/rf433-button-manager --version &&
+bash scripts/install.sh
 ```
 
-You should see **OK** and then **0.5.0**. Stop on any error or version mismatch. Keep this terminal open for the next step. It is now in the extracted folder.
+Look for **OK**, **0.5.0** and **Dry run complete**. This is a preview. The app has not started yet.
 
 ## First installation
 
-Run these from the extracted project folder **on the Linux server**:
+Check that the receiver is available and the computer is ready. This command lists devices and programs without opening the receiver. Keep its output private.
 
-```sh
+```bash
 bash scripts/inspect-linux.sh
-bash scripts/install.sh --binary "$PWD/bin/rf433-button-manager"
 ```
 
-The second command only shows the installation plan. Check receiver ownership,
-port 8787 availability and the listed changes. When ready to install:
+Under **USB receivers in sysfs**, look for your receiver. If no receiver is visible, another program is using it, or you see a listener on port 8787, [check the setup](OPERATIONS.md) before proceeding. When ready, run this once in the same window.
 
-```sh
-sudo bash scripts/install.sh --binary "$PWD/bin/rf433-button-manager" --apply
+```bash
+sudo bash scripts/install.sh --apply
 ```
 
-It installs the app as a background system service, creates its `rfbutton` account
-and private data directory, and adds its USB permissions. It does not modify Home
-Assistant, Docker, firewall rules or other services. If USB permissions require it,
-reconnect **only the RTL-SDR**, with the operator's agreement. See
-[troubleshooting](OPERATIONS.md) if the receiver stays disconnected.
+Wait for **Installed and started RF433 Button Manager**. It will start again automatically when the computer restarts. If USB permission is denied, unplug and reconnect only the radio receiver when safe.
 
 ## Open the interface
 
-On the Linux server itself, open **http://127.0.0.1:8787**.
+On the computer with the receiver, open your browser. Type `http://127.0.0.1:8787` into the address bar and press **Enter**. If you see **Management token**, [go to login](#find-your-management-token-and-log-in).
 
 From another PC, the default installation needs an SSH tunnel. In that PC's
 terminal, use the following command, replacing `YOUR_USER` and `YOUR_SERVER` with
@@ -194,7 +110,7 @@ Run this in a terminal **on the Linux server**, including over SSH:
 sudo cat /var/lib/rf433-button-manager/management.token
 ```
 
-Copy the token it prints into **Management token** in the browser and select
+This is your private login code. Select the code with the mouse, press **Ctrl + Shift + C** in the Linux terminal, paste into **Management token** in the browser and select
 **Connect**. Keep the token private; do not put it in an issue, screenshot or chat.
 It is the app's own login credential, **not** a Home Assistant token or webhook ID.
 Expand **Where do I find my token?** on the login screen to see the same
@@ -216,7 +132,7 @@ The receiver should show **Connected** and be acquiring samples. If it is discon
 
 ## Learn a button and connect Home Assistant
 
-Use a light that already works in Home Assistant for your first test. Keep both
+Buttons use Home Assistant’s built-in webhook trigger. A webhook is a private web address that starts an automation. You can skip the sensor integration. Use a light that already works in Home Assistant for your first test. Keep both
 browser interfaces open in separate tabs so you can move between them.
 
 ### 1. In RF433 Button Manager: check reception and learn the button

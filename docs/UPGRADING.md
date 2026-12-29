@@ -47,7 +47,7 @@ intended action. Discovery and in-memory charts start empty. Allow time for new 
 
 ## Update Home Assistant sensors
 
-In **Home Assistant → HACS → Installed**, open **RF433 Button Manager** and update to **v0.5.0**. Restart Home Assistant when ready. Check **Settings → Devices & services → RF433 Button Manager** for your existing devices, a recent **Last report** and **Receiving reports · Connected**. Leave the existing token and export names in place. Button webhooks work without HACS.
+In Home Assistant, open **Settings → System → Updates** or **HACS → Installed**. Select **RF433 Button Manager** and update to **v0.5.0**. Restart Home Assistant when ready. Check **Settings → Devices & services → RF433 Button Manager** for your existing devices, a recent **Last report** and **Receiving reports · Connected**. Leave the existing token and export names in place. Button webhooks work without HACS.
 
 For first-time sensor sharing follow [the setup guide](HOME_ASSISTANT.md). If you already use manual REST, choose one method to avoid duplicate entities.
 

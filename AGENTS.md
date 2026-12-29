@@ -1,5 +1,7 @@
 # RF433 Button Manager: coding-agent guide
 
+**Helping someone install or troubleshoot?** Start with [the Linux installation assistant guide](docs/AI-INSTALL.md). Check the receiver host, existing service and separate `rtl_433` dependency before recommending commands. Native Home Assistant support in v0.5.0 is for sensors only. Use webhooks for buttons.
+
 Read [HANDOFF.md](HANDOFF.md) for the current support and development paths.
 RF433 Button Manager **0.5.0** combines the Linux service and the HACS sensor
 integration in one release. Keep both versions synchronized. Use `develop` for

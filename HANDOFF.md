@@ -2,6 +2,8 @@
 
 ## Start with the user's goal
 
+For installation help use [the installation assistant guide](docs/AI-INSTALL.md). It includes a read-only Linux check and a decision for each missing prerequisite.
+
 The release is **v0.5.0** for both the Linux service and the Home Assistant integration. Read [AGENTS.md](AGENTS.md) before making changes. Use [the README](README.md) for user-facing instructions. The older progress reports record history. They grant no permission to operate a machine or publish changes.
 
 | Request | First check | Next step |
